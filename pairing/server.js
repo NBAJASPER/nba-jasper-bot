@@ -730,7 +730,7 @@ const watchdog = setInterval(() => {
       entry.status = 'reconnecting';
       closeEntrySocket(entry);
       entry.reconnect.schedule();
-    } else if (entry.status === 'online' && entry.lastOpenAt && now - Math.max(entry.lastInboundAt || 0, entry.lastOpenAt) > 5 * 60 * 1000) {
+    } else if (entry.status === 'online' && entry.lastOpenAt && now - Math.max(entry.lastInboundAt || 0, entry.lastOpenAt) > 2 * 60 * 1000) {
       console.log(`🐕 Watchdog: session ${number.slice(-4)} deaf (no inbound), reconnecting...`);
       entry.status = 'reconnecting';
       closeEntrySocket(entry);
