@@ -501,7 +501,7 @@ async function startSession(number, { requestCode = false, requestQr = false, br
     entry.lastEventAt = Date.now();
     entry.detachHandler = entry.handler.attach(sock);
     sock.ev.on('creds.update', saveCreds);
-    sock.ev.on('messages.upsert', ({ messages, type }) => { entry.lastEventAt = Date.now(); entry.debugMsgs = [...(entry.debugMsgs || []), ...(messages || []).map((m) => ({ type, fromMe: Boolean(m.key?.fromMe), jid: String(m.key?.remoteJid || '').slice(-12), text: String(m.message?.conversation || m.message?.extendedTextMessage?.text || '').slice(0, 20), at: new Date().toISOString() }))].slice(-10); });
+    sock.ev.on('messages.upsert', ({ messages, type }) => { entry.lastEventAt = Date.now(); entry.lastInboundAt = Date.now(); entry.debugMsgs = [...(entry.debugMsgs || []), ...(messages || []).map((m) => ({ type, fromMe: Boolean(m.key?.fromMe), jid: String(m.key?.remoteJid || '').slice(-12), text: String(m.message?.conversation || m.message?.extendedTextMessage?.text || '').slice(0, 20), at: new Date().toISOString() }))].slice(-10); });
 
     sock.ev.on('connection.update', (update) => {
       if (entry.sock !== sock) return; // stale socket
@@ -727,6 +727,11 @@ const watchdog = setInterval(() => {
     const stale = now - (entry.lastEventAt || 0) > 10 * 60 * 1000;
     if (entry.sock && wsState !== undefined && wsState !== 1 && stale) {
       console.log(`🐕 Watchdog: session ${number.slice(-4)} stale, reconnecting...`);
+      entry.status = 'reconnecting';
+      closeEntrySocket(entry);
+      entry.reconnect.schedule();
+    } else if (entry.status === 'online' && entry.lastOpenAt && now - Math.max(entry.lastInboundAt || 0, entry.lastOpenAt) > 5 * 60 * 1000) {
+      console.log(`🐕 Watchdog: session ${number.slice(-4)} deaf (no inbound), reconnecting...`);
       entry.status = 'reconnecting';
       closeEntrySocket(entry);
       entry.reconnect.schedule();
