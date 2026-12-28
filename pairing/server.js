@@ -482,8 +482,7 @@ async function startSession(number, { requestCode = false, requestQr = false, br
       ...((requestCode || requestQr) ? { qrTimeout: 5 * 60 * 1000 } : {}),
       retryRequestDelayMs: 1000,
       maxMsgRetryCount: 5,
-      syncFullHistory: true,
-      shouldSyncHistoryMessage: () => true,
+      syncFullHistory: false,
       getMessage: async () => undefined,
       generateHighQualityLinkPreview: false,
     });
