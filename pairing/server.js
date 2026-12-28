@@ -12,6 +12,7 @@ import {
   createReconnect, disconnectCode, isFatalDisconnect, fatalReason,
   installProcessGuards, capMap,
 } from '../lib/reconnect.js';
+import { LOGGED_OUT, isLoggedOutDisconnect, clearAuthDir, notifyLogoutWebhook } from '../lib/logout.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -32,6 +33,8 @@ const SESSION_SECRET = process.env.SESSION_SECRET || '';
 const PUBLIC_URL = (process.env.PUBLIC_URL || '').replace(/\/+$/, '');
 // Owner local test mode only: pairing without GitHub login.
 const ALLOW_GUEST_PAIRING = process.env.ALLOW_GUEST_PAIRING === '1';
+// Optional: POST a JSON alert here when a paired bot is logged out (401).
+const LOGOUT_WEBHOOK_URL = process.env.LOGOUT_WEBHOOK_URL || '';
 const OAUTH_CONFIGURED = Boolean(GITHUB_CLIENT_ID && GITHUB_CLIENT_SECRET && SESSION_SECRET);
 const SESSION_COOKIE = 'nba_session';
 const STATE_COOKIE = 'nba_oauth_state';
@@ -74,6 +77,7 @@ function linkNumber(number, user) {
   if (!user?.login) return;
   const now = new Date().toISOString();
   registry[number] = {
+    ...registry[number], // keep status/loggedOutAt across re-links
     github: user.login,
     githubId: user.id || null,
     pairedAt: registry[number]?.pairedAt || now,
@@ -212,6 +216,7 @@ async function startSession(number, { requestCode = false } = {}) {
       pairToken: null,
       pairExpiresAt: 0,
       code: null,
+      loggedOutAt: registry[number]?.loggedOutAt || null,
       detachHandler: null,
       starting: null,
       lastEventAt: Date.now(),
@@ -229,6 +234,7 @@ async function startSession(number, { requestCode = false } = {}) {
   }
 
   entry.starting = (async () => {
+    entry.reconnect.resume(); // a re-paired logged-out session may reconnect again
     closeEntrySocket(entry); // never two live sockets for one number
     const authDir = path.join(sessionDir(number), 'auth');
     fs.mkdirSync(authDir, { recursive: true });
@@ -250,6 +256,7 @@ async function startSession(number, { requestCode = false } = {}) {
     });
     entry.sock = sock;
     entry.status = entry.status === 'online' ? 'reconnecting' : 'connecting';
+    entry.code = null;
     entry.lastEventAt = Date.now();
     entry.detachHandler = entry.handler.attach(sock);
     sock.ev.on('creds.update', saveCreds);
@@ -262,16 +269,54 @@ async function startSession(number, { requestCode = false } = {}) {
       if (connection === 'open') {
         entry.status = 'online';
         entry.code = null;
+        entry.loggedOutAt = null;
         entry.lastOpenAt = Date.now();
         entry.pairedAt = entry.pairedAt || new Date().toISOString();
+        if (registry[number]) {
+          registry[number].status = 'online';
+          registry[number].loggedOutAt = null;
+          registry[number].updatedAt = new Date().toISOString();
+          saveRegistry();
+        }
         entry.reconnect.reset(); // healthy: backoff back to base delay
       }
       if (connection === 'close') {
         const code = disconnectCode(lastDisconnect);
         closeEntrySocket(entry);
         if (shuttingDown) return;
+        if (isLoggedOutDisconnect(code)) {
+          // 401 loggedOut: WhatsApp unlinked the device, so the auth
+          // creds are dead and reconnecting can never revive them. Keep
+          // EVERYTHING else — GitHub registry link, settings.json
+          // (premium, member rank, group settings) — clear only the dead
+          // auth folder, mark logged_out, and let the owner one-click
+          // re-pair from the dashboard for a fresh code (same number).
+          entry.status = LOGGED_OUT;
+          entry.code = null;
+          entry.pairToken = null;
+          entry.pairExpiresAt = 0;
+          entry.loggedOutAt = new Date().toISOString();
+          entry.reconnect.stop();
+          entry.flushSync?.(); // settings/premium/rank safely on disk
+          clearAuthDir(path.join(sessionDir(number), 'auth'));
+          if (registry[number]) {
+            registry[number].status = LOGGED_OUT;
+            registry[number].loggedOutAt = entry.loggedOutAt;
+            registry[number].updatedAt = entry.loggedOutAt;
+            saveRegistry();
+          }
+          console.log(`🚪 Session ${number.slice(-4)} logged out. Data kept — owner can tap Re-pair on the dashboard.`);
+          notifyLogoutWebhook({
+            url: LOGOUT_WEBHOOK_URL,
+            number,
+            github: entry.github || registry[number]?.github || null,
+            loggedOutAt: entry.loggedOutAt,
+            repairUrl: PUBLIC_URL ? `${PUBLIC_URL}/#dashboard` : '',
+          }).catch(() => { /* webhook must never break the server */ });
+          return;
+        }
         if (isFatalDisconnect(code)) {
-          // Logged out / banned / replaced: reconnecting cannot help.
+          // Banned / replaced: reconnecting cannot help.
           // Clean up so the user can pair fresh.
           console.log(`🚪 Session ${number.slice(-4)} ended: ${fatalReason(code)}.`);
           entry.reconnect.stop();
@@ -334,6 +379,7 @@ const watchdog = setInterval(() => {
   if (shuttingDown) return;
   const now = Date.now();
   for (const [number, entry] of sessions) {
+    if (entry.status === LOGGED_OUT) continue; // waits for owner to re-pair
     if (entry.starting || entry.reconnect?.pending) continue;
     const wsState = entry.sock?.ws?.readyState; // 1 = OPEN
     const stale = now - (entry.lastEventAt || 0) > 10 * 60 * 1000;
@@ -353,12 +399,19 @@ app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
 app.get('/health', (req, res) => {
   const byStatus = {};
   for (const entry of sessions.values()) byStatus[entry.status] = (byStatus[entry.status] || 0) + 1;
+  // Logged-out users survive a server restart in the registry even before
+  // their session entry is recreated — count them too.
+  let registryLoggedOut = 0;
+  for (const [number, v] of Object.entries(registry)) {
+    if (v.status === LOGGED_OUT && !sessions.has(number)) registryLoggedOut += 1;
+  }
   res.json({
     ok: true,
     uptimeSeconds: Math.floor((Date.now() - startedAt) / 1000),
     sessions: sessions.size,
     online: byStatus.online || 0,
     reconnecting: byStatus.reconnecting || 0,
+    loggedOut: (byStatus[LOGGED_OUT] || 0) + registryLoggedOut,
     connecting: (byStatus.connecting || 0) + (byStatus.code_ready || 0),
     capacity: MAX_SESSIONS,
     commands: COMMANDS_COUNT,
@@ -448,12 +501,20 @@ app.get('/api/stats', (req, res) => {
 function ownSessions(user) {
   return Object.entries(registry)
     .filter(([, v]) => v.github === user.login)
-    .map(([number, v]) => ({
-      number,
-      github: v.github,
-      status: sessions.get(number)?.status || 'offline',
-      pairedAt: sessions.get(number)?.pairedAt || v.pairedAt || null,
-    }));
+    .map(([number, v]) => {
+      const entry = sessions.get(number);
+      // After a server restart a logged-out user has no live entry yet,
+      // but the registry still knows — dashboard must still offer Re-pair.
+      const status = entry?.status || (v.status === LOGGED_OUT ? LOGGED_OUT : 'offline');
+      return {
+        number,
+        github: v.github,
+        status,
+        loggedOutAt: entry?.loggedOutAt || v.loggedOutAt || null,
+        canRepair: status === LOGGED_OUT,
+        pairedAt: entry?.pairedAt || v.pairedAt || null,
+      };
+    });
 }
 
 app.get('/api/dashboard', (req, res) => {
@@ -476,6 +537,62 @@ app.post('/api/disconnect', (req, res) => {
   }
   stopSession(number);
   return res.json({ ok: true, sessions: ownSessions(user) });
+});
+
+// One-click re-pair after a logout: the number and GitHub account are
+// already known from the registry, so the owner only taps Re-pair and
+// enters the fresh code in WhatsApp. Settings/premium/rank are kept.
+app.post('/api/repair', async (req, res) => {
+  const user = readSession(req);
+  if (!user) return res.status(401).json({ error: 'Sign in with GitHub first.', code: 'auth_required' });
+  const number = String(req.body?.number || '').replace(/\D/g, '');
+  if (!/^\d{10,15}$/.test(number)) {
+    return res.status(400).json({ error: 'Invalid number.' });
+  }
+  if (registry[number]?.github !== user.login) {
+    return res.status(403).json({ error: 'That session does not belong to your GitHub account.' });
+  }
+  const ip = req.ip || 'unknown';
+  if (rateLimited(ipHits, ip, 5, PAIR_TTL_MS) || rateLimited(numberHits, hash(number), 3, PAIR_TTL_MS)) {
+    return res.status(429).json({ error: 'Too many attempts. Please wait 10 minutes and try again.' });
+  }
+  const existing = sessions.get(number);
+  if (existing?.status === 'online') {
+    return res.json({ status: 'online', message: 'Your bot is already online. Send .menu in your WhatsApp.' });
+  }
+  const knownStatus = existing?.status || registry[number]?.status || 'offline';
+  if (knownStatus !== LOGGED_OUT && knownStatus !== 'offline' && knownStatus !== 'code_ready') {
+    return res.status(409).json({
+      error: `Your bot is ${knownStatus} right now. Wait a few seconds and check the dashboard again.`,
+      status: knownStatus,
+    });
+  }
+  try {
+    // Clear only the dead auth creds (settings/premium/rank stay), then
+    // start fresh so WhatsApp issues a new pairing code for this number.
+    clearAuthDir(path.join(sessionDir(number), 'auth'));
+    if (existing) { existing.code = null; existing.status = 'connecting'; }
+    const entry = await startSession(number, { requestCode: true });
+    entry.github = user.login;
+    entry.pairToken = crypto.randomUUID();
+    entry.pairExpiresAt = Date.now() + PAIR_TTL_MS;
+    if (!entry.code) {
+      return res.json({ status: entry.status, message: 'Your bot is connecting. Send .menu in your WhatsApp in a few seconds.' });
+    }
+    return res.json({
+      status: 'code_ready', code: entry.code, token: entry.pairToken,
+      number, expiresInSeconds: PAIR_TTL_MS / 1000,
+      message: 'Enter this fresh code in WhatsApp → Linked devices → Link with phone number. Your settings, premium and rank are kept.',
+    });
+  } catch {
+    const entry = sessions.get(number);
+    if (entry && entry.status !== 'online') {
+      entry.reconnect?.stop(); // do not auto-reconnect an unregistered socket
+      closeEntrySocket(entry);
+      entry.status = LOGGED_OUT; // still needs re-pair
+    }
+    return res.status(502).json({ error: 'Could not get a fresh pairing code right now. Tap Re-pair again in a minute.' });
+  }
 });
 
 app.post('/pair', async (req, res) => {
@@ -515,6 +632,10 @@ app.post('/pair', async (req, res) => {
   }
 
   try {
+    if (existing?.status === LOGGED_OUT || registry[number]?.status === LOGGED_OUT) {
+      clearAuthDir(path.join(sessionDir(number), 'auth')); // dead creds only, data kept
+      if (existing) existing.status = 'connecting';
+    }
     const entry = await startSession(number, { requestCode: true });
     entry.pairToken = crypto.randomUUID();
     entry.pairExpiresAt = Date.now() + PAIR_TTL_MS;
@@ -547,11 +668,17 @@ function requireAdmin(req, res, next) {
 }
 
 app.get('/admin/sessions', requireAdmin, (req, res) => {
-  res.json({
-    sessions: [...sessions.entries()].map(([number, s]) => ({
-      number, status: s.status, pairedAt: s.pairedAt, github: s.github || registry[number]?.github || null,
-    })),
-  });
+  const list = [...sessions.entries()].map(([number, s]) => ({
+    number, status: s.status, pairedAt: s.pairedAt,
+    loggedOutAt: s.loggedOutAt || registry[number]?.loggedOutAt || null,
+    github: s.github || registry[number]?.github || null,
+  }));
+  for (const [number, v] of Object.entries(registry)) {
+    if (!sessions.has(number) && v.status === LOGGED_OUT) {
+      list.push({ number, status: LOGGED_OUT, pairedAt: v.pairedAt || null, loggedOutAt: v.loggedOutAt || null, github: v.github || null });
+    }
+  }
+  res.json({ sessions: list });
 });
 
 app.delete('/admin/sessions/:number', requireAdmin, (req, res) => {
@@ -564,7 +691,18 @@ app.delete('/admin/sessions/:number', requireAdmin, (req, res) => {
 setInterval(() => {
   const now = Date.now();
   for (const [number, entry] of sessions) {
-    if (entry.status !== 'online' && entry.pairExpiresAt && entry.pairExpiresAt < now
+    if (entry.status === 'code_ready' && entry.pairExpiresAt && entry.pairExpiresAt < now
+        && registry[number]?.loggedOutAt) {
+      // Re-pair code expired unused: back to logged_out, data still kept.
+      entry.reconnect?.stop();
+      closeEntrySocket(entry);
+      entry.code = null;
+      entry.pairToken = null;
+      entry.status = LOGGED_OUT;
+      continue;
+    }
+    if (entry.status !== 'online' && entry.status !== LOGGED_OUT && !registry[number]
+        && entry.pairExpiresAt && entry.pairExpiresAt < now
         && !fs.existsSync(path.join(sessionDir(number), 'auth', 'creds.json'))) {
       entry.reconnect?.stop();
       closeEntrySocket(entry);

@@ -93,6 +93,9 @@
   .session small { color: var(--muted); display: block; margin-top: 4px; }
   .pill { font-size: 12px; font-weight: 800; padding: 5px 11px; border-radius: 999px; background: rgba(74,222,128,.14); color: var(--green); white-space: nowrap; }
   .pill.off { background: rgba(248,113,113,.13); color: var(--red); }
+  .btn-repair { background: linear-gradient(180deg, #f0d18c, var(--gold)); color: #1a1405; border: 0; padding: 11px 16px; border-radius: 13px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+  .btn-repair:disabled { opacity: .55; cursor: wait; }
+  .repair-box { display: none; text-align: center; margin: 4px 0 16px; }
   .btn-danger { background: rgba(248,113,113,.12); color: var(--red); border: 1px solid rgba(248,113,113,.35); padding: 11px 16px; border-radius: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
   .tool-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .tool { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 19px; }
@@ -210,6 +213,18 @@
   <section class="page" id="page-dashboard">
     <h2 class="page-title">Dashboard</h2>
     <p class="page-sub">Your paired bot sessions, linked to your GitHub account.</p>
+    <div class="notice" id="loggedOutNotice" style="display:none">
+      🚪 <b>Your bot was logged out by WhatsApp.</b> Don't worry — your settings, premium and rank are kept.
+      Tap <b>Re-pair</b> below to get a fresh pairing code for the same number. No need to enter your number or sign in again.
+    </div>
+    <div class="repair-box" id="repairBox">
+      <div class="code" id="repairCode">--------</div>
+      <div class="how">
+        <b>Re-pair in WhatsApp:</b> Settings → Linked devices → Link a device →
+        <b>Link with phone number instead</b> → enter this code. Your bot comes back with everything kept 🎮
+      </div>
+      <div class="status" id="repairStatus"></div>
+    </div>
     <div id="dashboardBody"><p class="page-sub">Loading…</p></div>
   </section>
 
@@ -322,6 +337,27 @@
     } catch { /* leave placeholders */ }
   }
 
+  let repairPollTimer = null;
+  function pollRepair(token) {
+    clearInterval(repairPollTimer);
+    repairPollTimer = setInterval(async () => {
+      try {
+        const data = await (await fetch('/status?token=' + encodeURIComponent(token))).json();
+        if (data.status === 'online') {
+          clearInterval(repairPollTimer);
+          $('repairStatus').textContent = '🎉 Your bot is back ONLINE with everything kept! Send .menu in your WhatsApp.';
+          $('repairStatus').className = 'status ok';
+          loadDashboard();
+        } else if (['expired', 'logged_out', 'closed'].includes(data.status)) {
+          clearInterval(repairPollTimer);
+          $('repairStatus').textContent = 'This code expired. Tap Re-pair again for a fresh code.';
+          $('repairStatus').className = 'status error';
+          loadDashboard();
+        }
+      } catch { /* keep polling */ }
+    }, 3000);
+  }
+
   async function loadDashboard() {
     const body = $('dashboardBody');
     try {
@@ -341,12 +377,52 @@
           '<a class="btn btn-gold" style="margin-top:16px" href="#pair">🔗&nbsp; Get pairing code</a></div>';
         return;
       }
+      $('loggedOutNotice').style.display = data.sessions.some((s) => s.status === 'logged_out') ? 'block' : 'none';
       body.innerHTML = data.sessions.map((s) =>
         '<div class="session"><div><b>+' + s.number + '</b>' +
-        '<small>@' + s.github + (s.pairedAt ? ' · paired ' + new Date(s.pairedAt).toLocaleDateString() : '') + '</small></div>' +
-        '<span class="pill' + (s.status === 'online' ? '' : ' off') + '">' + s.status + '</span>' +
+        '<small>@' + s.github + (s.pairedAt ? ' · paired ' + new Date(s.pairedAt).toLocaleDateString() : '') +
+        (s.status === 'logged_out' && s.loggedOutAt ? ' · logged out ' + new Date(s.loggedOutAt).toLocaleString() : '') + '</small></div>' +
+        '<span class="pill' + (s.status === 'online' ? '' : ' off') + '">' +
+        (s.status === 'logged_out' ? '🚪 logged out' : s.status) + '</span>' +
+        (s.canRepair || s.status === 'logged_out'
+          ? '<button class="btn-repair" data-repair="' + s.number + '">🔗 Re-pair</button>'
+          : '') +
         '<button class="btn-danger" data-disconnect="' + s.number + '">Disconnect</button></div>'
       ).join('');
+      body.querySelectorAll('[data-repair]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          btn.disabled = true;
+          btn.textContent = 'Getting code…';
+          try {
+            const res = await fetch('/api/repair', {
+              method: 'POST', headers: { 'content-type': 'application/json' },
+              body: JSON.stringify({ number: btn.dataset.repair }),
+            });
+            const data2 = await res.json();
+            if (!res.ok) {
+              $('repairBox').style.display = 'block';
+              $('repairCode').textContent = '--------';
+              $('repairStatus').textContent = data2.error || 'Could not get a fresh code. Try again.';
+              $('repairStatus').className = 'status error';
+              btn.disabled = false;
+              btn.textContent = '🔗 Re-pair';
+              return;
+            }
+            if (data2.status === 'online') { loadDashboard(); return; }
+            if (data2.code) {
+              $('repairBox').style.display = 'block';
+              $('repairCode').textContent = data2.code;
+              $('repairStatus').textContent = 'Enter this code in WhatsApp now — it expires in 10 minutes. Settings, premium and rank are kept.';
+              $('repairStatus').className = 'status';
+              btn.textContent = 'Code ready';
+              if (data2.token) pollRepair(data2.token);
+            }
+          } catch {
+            btn.disabled = false;
+            btn.textContent = '🔗 Re-pair';
+          }
+        });
+      });
       body.querySelectorAll('[data-disconnect]').forEach((btn) => {
         btn.addEventListener('click', async () => {
           if (!confirm('Disconnect +' + btn.dataset.disconnect + '? The bot will stop and unlink.')) return;
