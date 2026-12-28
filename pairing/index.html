@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NBA JASPER BOT — Pair Your Bot</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif; color: #e2e8f0; min-height: 100vh;
+    background: radial-gradient(1000px 600px at 20% -10%, #4c1d95 0%, transparent 60%),
+                radial-gradient(900px 500px at 90% 110%, #9d174d 0%, transparent 55%),
+                #070b1f;
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+  }
+  .card {
+    width: 100%; max-width: 520px; background: rgba(15, 23, 42, 0.88);
+    border: 1px solid rgba(167, 139, 250, 0.45); border-radius: 24px; overflow: hidden;
+    box-shadow: 0 0 60px rgba(124, 58, 237, 0.45);
+  }
+  .banner { width: 100%; display: block; aspect-ratio: 16/9; object-fit: cover; }
+  .body { padding: 28px; }
+  h1 {
+    font-size: 30px; text-align: center; letter-spacing: 1px;
+    background: linear-gradient(90deg, #22d3ee, #a78bfa, #f472b6);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .sub { text-align: center; color: #94a3b8; margin: 8px 0 22px; font-size: 15px; }
+  label { display: block; font-size: 14px; color: #cbd5e1; margin-bottom: 8px; }
+  input {
+    width: 100%; padding: 15px; font-size: 18px; border-radius: 14px; color: #fff;
+    background: #0f172a; border: 1px solid #334155; outline: none;
+  }
+  input:focus { border-color: #a78bfa; box-shadow: 0 0 0 3px rgba(167,139,250,.25); }
+  button {
+    width: 100%; padding: 15px; margin-top: 14px; font-size: 17px; font-weight: 700;
+    border: 0; border-radius: 14px; cursor: pointer; color: #fff;
+    background: linear-gradient(90deg, #7c3aed, #ec4899);
+  }
+  button:disabled { opacity: .55; cursor: wait; }
+  .code-box { display: none; text-align: center; margin-top: 22px; }
+  .code {
+    font-size: 42px; font-weight: 800; letter-spacing: 6px; padding: 18px 8px;
+    background: #0f172a; border: 1px dashed #a78bfa; border-radius: 16px; color: #22d3ee;
+  }
+  .steps { text-align: left; color: #cbd5e1; font-size: 15px; line-height: 1.7; margin-top: 16px; }
+  .status { text-align: center; margin-top: 16px; font-size: 16px; min-height: 24px; }
+  .error { color: #f87171; }
+  .ok { color: #4ade80; }
+  .warn { margin-top: 22px; font-size: 13px; color: #94a3b8; line-height: 1.6; }
+  .copy { background: #1e293b; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <img class="banner" src="/assets/menu-banner.webp" alt="NBA JASPER BOT anime legends banner">
+    <div class="body">
+      <h1>NBA JASPER BOT</h1>
+      <p class="sub">Enter your WhatsApp number, get a pairing code, and your bot goes online. That is all.</p>
+
+      <form id="pairForm">
+        <label for="number">WhatsApp number with country code (digits only)</label>
+        <input id="number" inputmode="numeric" autocomplete="tel" placeholder="2349010809436" required>
+        <button id="pairBtn" type="submit">Get Pairing Code</button>
+      </form>
+
+      <div class="code-box" id="codeBox">
+        <div class="code" id="codeText">--------</div>
+        <button class="copy" id="copyBtn" type="button">Copy Code</button>
+        <div class="steps">
+          <strong>How to pair:</strong><br>
+          1. Open WhatsApp on your phone<br>
+          2. Settings → Linked devices → Link a device<br>
+          3. Tap <strong>Link with phone number instead</strong><br>
+          4. Enter the code above<br>
+          5. Done — send <strong>.menu</strong> in your WhatsApp and your bot will reply 🎮
+        </div>
+      </div>
+
+      <div class="status" id="status"></div>
+
+      <p class="warn">
+        ⚠️ This is an unofficial bot. WhatsApp can ban numbers that use unofficial bots — test with a spare number first.
+        Your bot runs on this server, so only pair on a pairing site you trust. You can unlink anytime in
+        WhatsApp → Linked devices.
+      </p>
+    </div>
+  </div>
+
+<script>
+  const form = document.getElementById('pairForm');
+  const btn = document.getElementById('pairBtn');
+  const statusEl = document.getElementById('status');
+  const codeBox = document.getElementById('codeBox');
+  const codeText = document.getElementById('codeText');
+  let pollTimer = null;
+
+  function setStatus(text, cls) {
+    statusEl.textContent = text;
+    statusEl.className = 'status ' + (cls || '');
+  }
+
+  document.getElementById('copyBtn').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(codeText.textContent.trim());
+      setStatus('Code copied ✅', 'ok');
+    } catch {
+      setStatus('Copy the code manually: ' + codeText.textContent.trim(), '');
+    }
+  });
+
+  function poll(token) {
+    clearInterval(pollTimer);
+    pollTimer = setInterval(async () => {
+      try {
+        const res = await fetch('/status?token=' + encodeURIComponent(token));
+        const data = await res.json();
+        if (data.status === 'online') {
+          clearInterval(pollTimer);
+          setStatus('🎉 Your bot is ONLINE! Send .menu in your WhatsApp now.', 'ok');
+          btn.disabled = false;
+        } else if (data.status === 'expired' || data.status === 'logged_out' || data.status === 'closed') {
+          clearInterval(pollTimer);
+          setStatus('This code expired. Get a new code and try again.', 'error');
+          btn.disabled = false;
+        }
+      } catch { /* keep polling */ }
+    }, 3000);
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const number = document.getElementById('number').value.replace(/\D/g, '');
+    btn.disabled = true;
+    setStatus('Getting your pairing code...', '');
+    try {
+      const res = await fetch('/pair', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ number }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setStatus(data.error || 'Something went wrong. Try again.', 'error');
+        btn.disabled = false;
+        return;
+      }
+      if (data.status === 'online') {
+        setStatus('🎉 ' + (data.message || 'Your bot is already online. Send .menu in your WhatsApp.'), 'ok');
+        btn.disabled = false;
+        return;
+      }
+      if (data.code) {
+        codeText.textContent = data.code;
+        codeBox.style.display = 'block';
+        setStatus('Enter this code in WhatsApp now — it expires in 10 minutes.', '');
+        if (data.token) poll(data.token);
+      } else {
+        setStatus(data.message || 'Your bot is connecting...', '');
+        btn.disabled = false;
+      }
+    } catch {
+      setStatus('Network error. Check your connection and try again.', 'error');
+      btn.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>
