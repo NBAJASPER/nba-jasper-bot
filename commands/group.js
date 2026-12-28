@@ -2,6 +2,7 @@ import { groupSettings, saveSettings } from '../lib/settings.js';
 import { numberOf, targetJids } from '../lib/utils.js';
 import { config } from '../config.js';
 import { getGroupMetadata } from '../lib/groupmeta.js';
+import { taggedMention } from '../lib/adminbadge.js';
 
 const cmd = (name, aliases, desc, run, opts = {}) => ({ name, aliases, category: 'GROUP', desc, run, groupOnly: true, ...opts });
 
@@ -40,7 +41,21 @@ export default [
   cmd('admins', ['staff', 'listadmin'], 'List group admins', async (ctx) => {
     const m = await meta(ctx);
     const admins = adminsOf(m);
-    return ctx.reply(`👑 *Group Admins*\n${admins.map((a) => `• @${numberOf(a)}`).join('\n')}`, { mentions: admins });
+    const badgeOn = groupSettings(ctx.jid).adminbadge;
+    return ctx.reply(`👑 *Group Admins*\n${admins.map((a) => `• ${taggedMention(a, m, badgeOn, numberOf)}`).join('\n')}`, { mentions: admins });
+  }),
+  cmd('adminbadge', ['adminbadges'], 'Admin badges on/off, default ON (admin)', async (ctx) => {
+    if (!(await requireSenderAdmin(ctx))) return;
+    const g = groupSettings(ctx.jid);
+    const v = (ctx.args[0] || '').toLowerCase();
+    if (v === 'on') g.adminbadge = true; else if (v === 'off') g.adminbadge = false;
+    else if (v === 'status' || v === '') {
+      return ctx.reply(`🏅 Admin badge is *${g.adminbadge ? 'ON' : 'OFF'}*. Use .adminbadge on/off\nWhen ON, the group creator gets 👑 and admins get 🛡️ after their tag in bot messages (welcome, .online, .admins, warnings, .groupstats).`);
+    } else return ctx.reply('Use .adminbadge on/off/status');
+    saveSettings();
+    return ctx.reply(g.adminbadge
+      ? '🏅 Admin badge is now *ON*. Group creator 👑, admins 🛡️ in bot messages.'
+      : '🏅 Admin badge is now *OFF*. Admin tags will be plain.');
   }),
   cmd('tagall', ['all', 'everyone'], 'Tag everyone (admin)', async (ctx) => {
     const m = await requireAdmin(ctx); if (!m) return;
@@ -213,12 +228,14 @@ export default [
     const m = await meta(ctx);
     const g = groupSettings(ctx.jid);
     const warned = Object.keys(g.warnings).length;
+    const admins = adminsOf(m);
     return ctx.reply(`📊 *${m.subject}*
 👤 Members: ${m.participants.length}
-👑 Admins: ${adminsOf(m).length}
+👑 Admins (${admins.length}): ${admins.map((a) => taggedMention(a, m, g.adminbadge, numberOf)).join(' ')}
+🏅 Admin badge: ${g.adminbadge ? 'ON' : 'OFF'}
 🔗 Antilink: ${g.antilink ? 'ON' : 'OFF'} · 🛡️ Antispam: ${g.antispam ? 'ON' : 'OFF'} · 🤬 Antibadword: ${g.antibadword ? 'ON' : 'OFF'} · 👨‍👩‍👧 Anti-parent-abuse: ${g.antiparentabuse ? 'ON' : 'OFF'} · 🕊️ Anti-fight: ${g.antifight ? 'ON' : 'OFF'}
 👋 Welcome: ${g.welcome ? 'ON' : 'OFF'} · Goodbye: ${g.goodbye ? 'ON' : 'OFF'}
-⚠️ Members with warnings: ${warned}`);
+⚠️ Members with warnings: ${warned}`, { mentions: admins });
   }),
   cmd('mute', ['close'], 'Only admins can send messages (admin)', async (ctx) => {
     if (!(await requireAdmin(ctx))) return;

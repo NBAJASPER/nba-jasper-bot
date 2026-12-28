@@ -3,6 +3,7 @@ import { fetchJson, fetchText, fetchBuffer, pick, numberOf, targetJids, formatUp
 import { loadSettings, saveSettings, groupSettings, economyOf } from '../lib/settings.js';
 import { presenceToggle } from '../lib/presence.js';
 import { getGroupMetadata } from '../lib/groupmeta.js';
+import { taggedMention } from '../lib/adminbadge.js';
 
 const cmd = (name, aliases, category, desc, run, opts = {}) => ({ name, aliases, category, desc, run, ...opts });
 const groupCmd = (name, aliases, desc, run, opts = {}) => cmd(name, aliases, 'GROUP', desc, run, { groupOnly: true, ...opts });
@@ -133,7 +134,7 @@ export default [
   groupCmd('tagadmins', ['adminstag'], 'Tag all admins', async (ctx) => {
     const m = await meta(ctx);
     const admins = adminsOf(m);
-    return ctx.reply(`👑 *Admins, your attention please!*\n${admins.map((a) => `@${numberOf(a)}`).join(' ')}${ctx.text ? `\n\n${ctx.text}` : ''}`, { mentions: admins });
+    return ctx.reply(`👑 *Admins, your attention please!*\n${admins.map((a) => taggedMention(a, m, groupSettings(ctx.jid).adminbadge, numberOf)).join(' ')}${ctx.text ? `\n\n${ctx.text}` : ''}`, { mentions: admins });
   }),
   groupCmd('online', ['whoonline', 'onlinemembers', 'onlinecount'], 'List members online/typing now (or just ask: who dey online)', async (ctx) => {
     // Presence-based list from lib/onlinemembers.js via the handler;
