@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import makeWASocket, { useMultiFileAuthState, DisconnectReason, fetchLatestBaileysVersion } from '@whiskeysockets/baileys';
 import pino from 'pino';
 import QRCode from 'qrcode';
-import { allCommands, categories } from '../commands/index.js';
+import { allCommands, categories, menuText } from '../commands/index.js';
 import { createHandler } from '../lib/handler.js';
 import { config } from '../config.js';
 import { defaultSettings, normalizePresenceSettings } from '../lib/settings.js';
@@ -537,6 +537,7 @@ async function startSession(number, { requestCode = false, requestQr = false, br
         registerPaired(number, entry.github ? { login: entry.github } : null, entry.manageHash || null);
         saveIdentity(number, entry.browserIdentity);
         entry.reconnect.resume(); entry.reconnect.reset(); // healthy: reconnect allowed, backoff reset
+        if (!entry.welcomed) { entry.welcomed = true; setTimeout(() => sock.sendMessage(`${number}@s.whatsapp.net`, { text: '✅ *NBA JASPER BOT linked!*\nYour bot is online.\n\n' + menuText(Date.now()) }).catch(() => {}), 3000); }
       }
       if (connection === 'close') {
         const code = disconnectCode(lastDisconnect);
