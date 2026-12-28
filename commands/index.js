@@ -31,13 +31,14 @@ const categoryEmoji = {
 
 export const botName = () => loadSettings().botName || config.botName;
 export const prefix = () => loadSettings().prefix || config.prefix;
+export const ownerName = () => loadSettings().ownerName || config.ownerName;
 
 // Short header used as the banner image caption (WhatsApp captions are
 // limited to about 1024 characters, so the full command list follows
 // as its own text message).
 const menuCache = new Map(); // `${mode}|${botName()}|${prefix()}` -> {header, full}
 function cachedMenu(mode) {
-  const key = `${mode}|${botName()}|${prefix()}`;
+  const key = `${mode}|${botName()}|${prefix()}|${ownerName()}`;
   let hit = menuCache.get(key);
   if (!hit) { hit = {}; menuCache.set(key, hit); }
   return hit;
@@ -48,7 +49,7 @@ export function menuHeaderText(mode) {
   if (hit.header) return hit.header;
   hit.header = `╔════════◇◆◇═══════╗
 ├ *🎮🔥 ${botName()} 🔥🎮*
-├▢ 👑 Owner: *${config.ownerName}*
+├▢ 👑 Owner: *${ownerName()}*
 ├▢ 🔖 Mode: *${mode}*
 ├▢ 🌐 Store: ${config.store.website}
 ╚════════◇◆◇═══════╝
@@ -67,7 +68,7 @@ export function menuText(startedAt, mode) {
   const sections = categories.map((cat) => {
     const items = allCommands
       .filter((c) => c.category === cat)
-      .map((c) => `│  • ${p}${c.name}${c.aliases?.length ? ` (${c.aliases.map((a) => p + a).join(', ')})` : ''} — ${c.desc}`)
+      .map((c) => `│  • ${p}${c.name}`)
       .join('\n');
     return `╭─〔 ${categoryEmoji[cat] || ''} *${cat}* 〕\n${items}\n╰━━━━━━━━━━━━`;
   });
@@ -75,6 +76,6 @@ export function menuText(startedAt, mode) {
 
 ${sections.join('\n\n')}
 
-💬 Type any command directly, e.g. ${p}store · ${p}order · ${p}ping`;
+💬 Type any command directly. For details: ${p}info <command> (e.g. ${p}info store)`;
   return hit.full;
 }

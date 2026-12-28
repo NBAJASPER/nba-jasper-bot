@@ -12,9 +12,9 @@ export default [
     await ctx.reply(`🏓 Pong!\n⚡ Speed: *${Date.now() - t}ms*\n⏱️ Uptime: ${formatUptime(Date.now() - ctx.startedAt)}`);
   }),
   cmd('uptime', ['runtime', 'alive'], 'GENERAL', 'Bot uptime', async (ctx) =>
-    ctx.reply(`🤖 *${config.botName}* is alive ✅\n⏱️ Uptime: *${formatUptime(Date.now() - ctx.startedAt)}*\n👑 Owner: ${config.ownerName}\n🔖 Mode: ${ctx.settings.mode || config.mode}`)),
+    ctx.reply(`🤖 *${config.botName}* is alive ✅\n⏱️ Uptime: *${formatUptime(Date.now() - ctx.startedAt)}*\n👑 Owner: ${ctx.settings.ownerName || config.ownerName}\n🔖 Mode: ${ctx.settings.mode || config.mode}`)),
   cmd('owner', ['creator', 'dev'], 'GENERAL', 'Owner contact', async (ctx) =>
-    ctx.reply(`👑 *Owner:* ${config.ownerName}\n📲 WhatsApp: ${config.store.whatsapp}\n🔗 ${config.store.whatsappLink}\n🎮 Store: ${config.store.name}\n🌐 ${config.store.website}\n🎵 TikTok: ${config.store.tiktok}`)),
+    ctx.reply(`👑 *Owner:* ${ctx.settings.ownerName || config.ownerName}\n📲 WhatsApp: ${config.store.whatsapp}\n🔗 ${config.store.whatsappLink}\n🎮 Store: ${config.store.name}\n🌐 ${config.store.website}\n🎵 TikTok: ${config.store.tiktok}`)),
   cmd('joke', ['jokes'], 'GENERAL', 'Random joke', async (ctx) => ctx.reply(`😂 ${pick(jokes)}`)),
   cmd('fact', ['facts'], 'GENERAL', 'Random fact', async (ctx) => ctx.reply(`🧠 ${pick(facts)}`)),
   cmd('quote', [], 'GENERAL', 'Motivational quote', async (ctx) => ctx.reply(pick(quotes))),
@@ -38,6 +38,13 @@ export default [
   cmd('script', ['sc', 'repo', 'github'], 'GENERAL', 'About this bot', async (ctx) =>
     ctx.reply(`🤖 *${config.botName}*\nOriginal bot code built for ${config.store.name}.\nType ${config.prefix}menu to see commands.`)),
 
+  cmd('info', ['cmdinfo', 'commandinfo'], 'GENERAL', 'Command details: .info <command>', async (ctx) => {
+    const name = (ctx.args[0] || '').replace(/^\./, '').toLowerCase();
+    if (!name) return ctx.reply('ℹ️ Usage: .info <command>\nExample: .info store');
+    const found = ctx.commandInfo?.(name);
+    if (!found) return ctx.reply(`ℹ️ No command called .${name}. Type .menu to see all commands.`);
+    return ctx.reply(`ℹ️ *.${found.name}*\n📂 Category: ${found.category}\n📝 ${found.desc}${found.aliases?.length ? `\n🔁 Aliases: ${found.aliases.map((a) => '.' + a).join(', ')}` : ''}`);
+  }),
   cmd('menu2', ['textmenu'], 'GENERAL', 'Text-only menu', async (ctx) => ctx.showMenu(true)),
   cmd('version', ['ver'], 'GENERAL', 'Bot version', async (ctx) =>
     ctx.reply(`🤖 *${ctx.settings.botName || config.botName}* v3.0.0 — 380 Commands Edition 🔥\nType ${ctx.prefix}menu to explore.`)),
