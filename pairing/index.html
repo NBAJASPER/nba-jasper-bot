@@ -308,7 +308,7 @@ function poll(token){
   pollTimer=setInterval(async()=>{try{const d=await(await fetch('/status?token='+encodeURIComponent(token))).json();
     if(d.qr){$('qrImg').src=d.qr;$('qrImg').style.display='block'}
     if(d.code&&$('codeText').textContent.trim()!==d.code){$('codeText').textContent=d.code;$('codeText').style.display='block';$('qrImg').style.display='none';$('copyBtn').style.display='flex';pairStatus('Fresh code generated — enter this one in WhatsApp now. Do not use any older code.')}
-    if(d.status==='online'){clearInterval(pollTimer);pairStatus('🎉 Your bot is ONLINE! Send .menu in WhatsApp. Save your bot password above.','ok');$('pairBtn').disabled=false;loadStats()}
+    if(d.status==='online'){clearInterval(pollTimer);pairStatus('🎉 Your bot is ONLINE! Send .menu in WhatsApp. Save your bot password above. Join the official updates channel: '+(window.CHANNEL_LINK||'.channel in WhatsApp'),'ok');$('pairBtn').disabled=false;loadStats()}
     else if(d.status==='connecting'){clearShownCode();pairStatus('Connection dropped — preparing a fresh code. Do not enter the old code.')}
     else if(d.status==='pair_failed'){clearInterval(pollTimer);clearShownCode();$('pairBtn').disabled=false;pairStatus((d.message||'Pairing failed.')+(d.disconnectCode?' (WhatsApp disconnect code '+d.disconnectCode+'.)':'')+' Wait a few minutes before generating again — repeated codes can make WhatsApp reject linking.','error')}
     else if(['expired','logged_out','closed'].includes(d.status)){clearInterval(pollTimer);clearShownCode();pairStatus('This code/QR expired. Wait a few minutes, then generate one new code and enter it straight away.','error');$('pairBtn').disabled=false}
