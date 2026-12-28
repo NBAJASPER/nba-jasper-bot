@@ -140,6 +140,19 @@ export default [
     saveSettings();
     return ctx.reply(`✅ Parent-abuse warnings reset for @${numberOf(target)}.`, { mentions: [target] });
   }),
+  cmd('antifight', ['anticalm'], 'Anti-fight calm guard on/off, default ON (admin)', async (ctx) => {
+    if (!(await requireSenderAdmin(ctx))) return;
+    const g = groupSettings(ctx.jid);
+    const v = (ctx.args[0] || '').toLowerCase();
+    if (v === 'on') g.antifight = true; else if (v === 'off') g.antifight = false;
+    else if (v === 'status' || v === '') {
+      return ctx.reply(`🕊️ Anti-fight is *${g.antifight ? 'ON' : 'OFF'}*. Use .antifight on/off\nWhen ON, if members start insulting each other the bot calms them down; if it continues, only admins can send messages for 5 minutes.`);
+    } else return ctx.reply('Use .antifight on/off/status');
+    saveSettings();
+    return ctx.reply(g.antifight
+      ? '🕊️ Anti-fight is now *ON*. If members start insulting each other, the bot will calm them down; if it continues, only admins can send messages for 5 minutes. Make the bot a group admin so it can mute the group.'
+      : '🕊️ Anti-fight is now *OFF*.');
+  }),
   cmd('goodbye', [], 'Goodbye message on/off, default ON (admin)', async (ctx) => {
     if (!(await requireSenderAdmin(ctx))) return;
     const g = groupSettings(ctx.jid);
@@ -203,7 +216,7 @@ export default [
     return ctx.reply(`📊 *${m.subject}*
 👤 Members: ${m.participants.length}
 👑 Admins: ${adminsOf(m).length}
-🔗 Antilink: ${g.antilink ? 'ON' : 'OFF'} · 🛡️ Antispam: ${g.antispam ? 'ON' : 'OFF'} · 🤬 Antibadword: ${g.antibadword ? 'ON' : 'OFF'} · 👨‍👩‍👧 Anti-parent-abuse: ${g.antiparentabuse ? 'ON' : 'OFF'}
+🔗 Antilink: ${g.antilink ? 'ON' : 'OFF'} · 🛡️ Antispam: ${g.antispam ? 'ON' : 'OFF'} · 🤬 Antibadword: ${g.antibadword ? 'ON' : 'OFF'} · 👨‍👩‍👧 Anti-parent-abuse: ${g.antiparentabuse ? 'ON' : 'OFF'} · 🕊️ Anti-fight: ${g.antifight ? 'ON' : 'OFF'}
 👋 Welcome: ${g.welcome ? 'ON' : 'OFF'} · Goodbye: ${g.goodbye ? 'ON' : 'OFF'}
 ⚠️ Members with warnings: ${warned}`);
   }),
