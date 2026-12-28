@@ -472,7 +472,7 @@ async function startSession(number, { requestCode = false, requestQr = false, br
       auth: state,
       logger: pino({ level: 'silent' }),
       browser: entry.browserIdentity || config.browserIdentity, // per-device identity, Safari (Mac) default
-      markOnlineOnConnect: false,
+      markOnlineOnConnect: true,
       keepAliveIntervalMs: 30000, // protocol keep-alive ping
       connectTimeoutMs: 60000,
       defaultQueryTimeoutMs: 60000,
@@ -482,7 +482,9 @@ async function startSession(number, { requestCode = false, requestQr = false, br
       ...((requestCode || requestQr) ? { qrTimeout: 5 * 60 * 1000 } : {}),
       retryRequestDelayMs: 1000,
       maxMsgRetryCount: 5,
-      syncFullHistory: false, // saves RAM/disk per session
+      syncFullHistory: true,
+      shouldSyncHistoryMessage: () => true,
+      getMessage: async () => undefined,
       generateHighQualityLinkPreview: false,
     });
     entry.sock = sock;
