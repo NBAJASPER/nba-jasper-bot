@@ -45,13 +45,32 @@ const BROWSER_IDENTITIES = {
   'ubuntu-chrome': ['Ubuntu', 'Chrome', '22.04.4'],
 };
 function identityForHint(hint) { return BROWSER_IDENTITIES[String(hint || '').toLowerCase()] || null; }
+// Only canonical Baileys Browsers.* tuples may be reused. An identity saved
+// by an older build (e.g. Mac OS/Safari/17.0) must not poison later pairing
+// attempts for the same number.
+const CANONICAL_IDENTITIES = new Set(Object.values(BROWSER_IDENTITIES).map((x) => x.join('/')));
+function validIdentity(identity) {
+  return Array.isArray(identity) && CANONICAL_IDENTITIES.has(identity.join('/')) ? identity : null;
+}
 function storedIdentity(number) {
-  if (Array.isArray(registry[number]?.browserIdentity)) return registry[number].browserIdentity;
+  const fromRegistry = validIdentity(registry[number]?.browserIdentity);
+  if (fromRegistry) return fromRegistry;
   try {
     const data = JSON.parse(fs.readFileSync(path.join(sessionsRoot, number, 'browser.json'), 'utf8'));
-    if (Array.isArray(data.browserIdentity)) return data.browserIdentity;
+    return validIdentity(data.browserIdentity);
   } catch {}
   return null;
+}
+// Accept the formats people actually type. A Nigerian local number
+// (09010809436) passes a plain 10-15 digit check but is not a WhatsApp
+// JID, so a code generated for it can never link. Normalise it, plus
+// 2340... and 00234... forms, before any pairing request is made.
+function normalizeNumber(raw) {
+  let n = String(raw || '').replace(/\D/g, '');
+  if (n.startsWith('00')) n = n.slice(2);
+  if (/^0\d{10}$/.test(n)) n = `234${n.slice(1)}`;
+  else if (/^2340\d{10}$/.test(n)) n = `234${n.slice(4)}`;
+  return n;
 }
 function saveIdentity(number, identity) {
   if (!identity) return;
@@ -276,6 +295,11 @@ function rateLimited(map, key, limit, windowMs) {
   capMap(map, 5000); // memory cap against IP/number spray
   return hits.length > limit;
 }
+function rateLimitWaitSeconds(map, key, windowMs) {
+  const hits = (map.get(key) || []).filter((ts) => Date.now() - ts < windowMs);
+  if (!hits.length) return 0;
+  return Math.max(1, Math.ceil((Math.min(...hits) + windowMs - Date.now()) / 1000));
+}
 
 function sessionDir(number) {
   return path.join(sessionsRoot, number);
@@ -352,13 +376,12 @@ function startPairHeartbeat(number, entry) {
     }
     const ws = entry.sock?.ws;
     if (ws && ws.readyState === 1) { try { ws.ping?.(); } catch { /* ignore */ } }
-    else if (!entry.starting && entry.pairRestarts < 3) {
-      logEvent('error', `pairing heartbeat: socket not open for …${tail4(number)} (ws=${ws?.readyState}), restarting for fresh code`, { number: tail4(number) });
-      entry.pairRestarts += 1;
-      entry.code = null; entry.qr = null; entry.qrDataUrl = null; entry.status = 'connecting';
-      startSession(number, { requestCode: entry.pairMethod !== 'qr', requestQr: entry.pairMethod === 'qr', browserIdentity: entry.browserIdentity })
-        .catch((e) => logEvent('error', `heartbeat restart failed for …${tail4(number)}: ${e?.message || e}`, { number: tail4(number) }));
-    }
+    // Deliberately no restart here: a dead socket fires connection.update
+    // 'close', which is the single place that may issue ONE replacement
+    // code. Restarting from the heartbeat as well generated extra codes
+    // behind the user's back; each new code supersedes the one on screen
+    // (easy to miss when switching to WhatsApp on the same phone) and
+    // counts toward WhatsApp's pairing-code limit.
   }, 25000);
   entry.pairHeartbeat.unref?.();
 }
@@ -405,6 +428,9 @@ async function startSession(number, { requestCode = false, requestQr = false, br
       lastOpenAt: 0,
       pairHeartbeat: null,
       pairRestarts: 0,
+      lastDisconnectCode: null,
+      lastPairFailedAt: null,
+      codeIssuedAt: null,
       // One handler per paired user for the life of the entry; sockets
       // attach/detach on reconnect so listeners never double.
       handler: createHandler({ ownerNumber: number, settings, save }),
@@ -450,6 +476,10 @@ async function startSession(number, { requestCode = false, requestQr = false, br
       keepAliveIntervalMs: 30000, // protocol keep-alive ping
       connectTimeoutMs: 60000,
       defaultQueryTimeoutMs: 60000,
+      // Give the user time to switch apps and type the code: without this
+      // Baileys' QR cycle can close the pairing socket (408) while the
+      // code is still being entered, killing the code on screen.
+      ...((requestCode || requestQr) ? { qrTimeout: 5 * 60 * 1000 } : {}),
       retryRequestDelayMs: 1000,
       maxMsgRetryCount: 5,
       syncFullHistory: false, // saves RAM/disk per session
@@ -508,6 +538,7 @@ async function startSession(number, { requestCode = false, requestQr = false, br
       if (connection === 'close') {
         const code = disconnectCode(lastDisconnect);
         const wasRegistered = Boolean(sock.authState?.creds?.registered) || isRegistered(number);
+        entry.lastDisconnectCode = code || null;
         const pairingWindowOpen = !wasRegistered && entry.pairExpiresAt > Date.now()
           && ['code_ready', 'qr_ready'].includes(entry.status);
         logEvent(code && code >= 400 ? 'error' : 'info',
@@ -516,7 +547,7 @@ async function startSession(number, { requestCode = false, requestQr = false, br
         closeEntrySocket(entry);
         entry._readyResolve?.('closed');
         if (shuttingDown) return;
-        if (pairingWindowOpen && entry.pairRestarts < 3) {
+        if (pairingWindowOpen && entry.pairRestarts < 1) {
           // Socket died while the user is still entering the code (408
           // timeout / 515 restart / 401 stale-creds rejection). Do NOT
           // mark logged_out and do NOT leave a dead code on screen:
@@ -525,7 +556,7 @@ async function startSession(number, { requestCode = false, requestQr = false, br
           entry.pairRestarts += 1;
           entry.code = null; entry.qr = null; entry.qrDataUrl = null;
           entry.status = 'connecting';
-          logEvent('info', `pairing socket restart ${entry.pairRestarts}/3 for …${tail4(number)} (fresh code will replace the dead one)`, { number: tail4(number) });
+          logEvent('info', `pairing socket restart ${entry.pairRestarts}/1 for …${tail4(number)} (fresh code will replace the dead one)`, { number: tail4(number) });
           setTimeout(() => {
             if (shuttingDown || entry.status === 'online') return;
             startSession(number, { requestCode: entry.pairMethod !== 'qr', requestQr: entry.pairMethod === 'qr', browserIdentity: entry.browserIdentity })
@@ -568,7 +599,9 @@ async function startSession(number, { requestCode = false, requestQr = false, br
         }
         if (isFatalDisconnect(code) && !wasRegistered) {
           entry.status = 'pair_failed';
-          entry.lastPairError = `WhatsApp closed the pairing socket (code ${code}). Tap Generate once for a fresh code.`;
+          entry.lastPairFailedAt = Date.now();
+          entry.code = null;
+          entry.lastPairError = `WhatsApp closed the pairing socket (code ${code}). Wait a few minutes, then tap Generate once for a fresh code.`;
           clearAuthDir(path.join(sessionDir(number), 'auth'));
           if (registry[number] && !registry[number].pairedAt) { delete registry[number]; saveRegistry(); }
           entry._readyResolve?.('closed');
@@ -586,6 +619,8 @@ async function startSession(number, { requestCode = false, requestQr = false, br
         }
         if ((requestCode || requestQr) && !sock.authState.creds.registered) {
           entry.status = 'pair_failed';
+          entry.lastPairFailedAt = Date.now();
+          entry.code = null;
           entry.lastPairError = `WhatsApp closed the pairing socket (code ${code || 'unknown'}).`;
           logEvent('error', `socket closed before pairing for …${tail4(number)}, disconnect=${code || 'unknown'}`, { number: tail4(number), disconnectCode: code || null });
           entry._readyResolve?.('closed');
@@ -610,6 +645,9 @@ async function startSession(number, { requestCode = false, requestQr = false, br
         // catch retries with a fresh socket + clean creds.
         await Promise.race([entry._readyPromise, new Promise((r) => setTimeout(r, 10000))]);
         if (entry.sock !== sock) throw new Error(entry.lastPairError || 'Connection closed before pairing code.');
+        if (!entry.qrSeenAt || sock.ws?.readyState !== 1) {
+          throw new Error('Pairing socket was not ready (no handshake yet). Wait a minute and tap Generate once.');
+        }
         await new Promise((r) => setTimeout(r, 500));
         logEvent('info', `requesting pairing code for …${tail4(number)} ws=${sock.ws?.readyState} qrSeen=${Boolean(entry.qrSeenAt)} identity=${(entry.browserIdentity || []).join('/')}`, { number: tail4(number) });
         entry.code = await Promise.race([
@@ -617,6 +655,7 @@ async function startSession(number, { requestCode = false, requestQr = false, br
           new Promise((_, reject) => setTimeout(() => reject(new Error('Pairing code request timed out')), 20000)),
         ]);
         entry.status = 'code_ready';
+        entry.codeIssuedAt = Date.now();
         entry.lastPairError = null;
         entry.pairExpiresAt = Date.now() + PAIR_TTL_MS; // 10-min entry window starts at issuance
         logEvent('info', `pairing code ready for …${tail4(number)} (valid 10 min, socket kept open)`, { number: tail4(number) });
@@ -631,13 +670,15 @@ async function startSession(number, { requestCode = false, requestQr = false, br
   } catch (e) {
     if (requestCode || requestQr) {
       entry.status = 'pair_failed';
+      entry.lastPairFailedAt = Date.now();
+      entry.code = null;
       entry.lastPairError = e?.message || String(e);
       entry.reconnect?.stop();
       closeEntrySocket(entry);
       if (!isRegistered(number) && entry.pairExpiresAt < Date.now()) sessions.delete(number); // free slot unless auto-restart pending
       console.error(`[pair] failed for ${number.slice(-4)}: ${entry.lastPairError}`);
-      if (pairRetry < 2 && /408|401|connection closed|closed the pairing|timed out|not open/i.test(entry.lastPairError || '')) {
-        logEvent('info', `retrying fresh socket+clean creds for …${tail4(number)} (retry ${pairRetry + 1}/2)`, { number: tail4(number) });
+      if (pairRetry < 1 && /408|401|connection closed|closed the pairing|timed out|not open|not ready/i.test(entry.lastPairError || '')) {
+        logEvent('info', `retrying fresh socket+clean creds for …${tail4(number)} (retry ${pairRetry + 1}/1)`, { number: tail4(number) });
         clearAuthDir(path.join(sessionDir(number), 'auth'));
         entry.starting = null; // avoid awaiting our own promise in recursion
         await new Promise((r) => setTimeout(r, 2000));
@@ -1002,7 +1043,7 @@ function ownSessions(user) {
 }
 
 app.post('/api/manage/login', async (req, res) => {
-  const number = String(req.body?.number || '').replace(/\D/g, '');
+  const number = normalizeNumber(req.body?.number);
   const password = String(req.body?.password || '').trim().toUpperCase();
   if (!/^\d{10,15}$/.test(number) || password.length !== 8) {
     return res.status(400).json({ error: 'Enter your bot number and the 8-character bot password shown when you paired.' });
@@ -1166,7 +1207,7 @@ app.post('/api/repair', async (req, res) => {
   if (IS_COORDINATOR && Number(req.body?.server) >= 0 && !req.headers['x-nba-coordinator']) { const r = await proxyToWorker(req, res, '/api/repair', { body: req.body }); return r; }
   const user = effectiveUser(req);
   if (!user) return res.status(401).json({ error: 'Sign in first.', code: 'auth_required' });
-  const number = String(req.body?.number || '').replace(/\D/g, '');
+  const number = normalizeNumber(req.body?.number);
   if (!/^\d{10,15}$/.test(number)) return res.status(400).json({ error: 'Invalid number.' });
   if (!ownsNumber(user, number)) return res.status(403).json({ error: 'That session does not belong to you.' });
   const ip = req.ip || 'unknown';
@@ -1188,8 +1229,14 @@ app.post('/api/repair', async (req, res) => {
     // Clear only the dead auth creds (settings/premium/rank stay), then
     // start fresh so WhatsApp issues a new pairing code for this number.
     clearAuthDir(path.join(sessionDir(number), 'auth'));
-    if (existing) { existing.code = null; existing.status = 'connecting'; }
-    const entry = await startSession(number, { requestCode: true });
+    if (existing) {
+      existing.code = null; existing.status = 'connecting';
+      existing.pairRestarts = 0; existing.lastDisconnectCode = null; existing.lastPairError = null;
+    }
+    const entry = await startSession(number, {
+      requestCode: true,
+      browserIdentity: storedIdentity(number) || validIdentity(config.browserIdentity) || BROWSER_IDENTITIES['mac-safari'],
+    });
     if (!user.manageNumber) entry.github = user.login;
     entry.pairToken = crypto.randomUUID();
     entry.pairExpiresAt = Date.now() + PAIR_TTL_MS;
@@ -1215,7 +1262,9 @@ app.post('/api/repair', async (req, res) => {
 app.post('/pair', async (req, res) => {
   const user = readSession(req);
   const method = req.body?.method === 'qr' ? 'qr' : 'code';
-  const browserIdentity = identityForHint(req.body?.deviceHint) || storedIdentity(String(req.body?.number || '').replace(/\D/g, '')) || config.browserIdentity;
+  const number = normalizeNumber(req.body?.number);
+  const browserIdentity = identityForHint(req.body?.deviceHint) || storedIdentity(number)
+    || validIdentity(config.browserIdentity) || BROWSER_IDENTITIES['mac-safari'];
   if (!ALLOW_GUEST_PAIRING && !user) {
     if (!OAUTH_CONFIGURED) return res.status(503).json({ error: 'GitHub sign-in is required on this server but is not set up yet.', code: 'auth_not_configured' });
     return res.status(401).json({ error: 'Sign in with GitHub first, then enter your number.', code: 'auth_required' });
@@ -1223,9 +1272,9 @@ app.post('/pair', async (req, res) => {
   const ip = req.ip || 'unknown';
   const internal = Boolean(WORKER_TOKEN && req.headers['x-worker-token'] === WORKER_TOKEN);
   if (!internal && rateLimited(ipHits, ip, 20, PAIR_TTL_MS)) {
-    return res.status(429).json({ error: 'Too many attempts from this network. Please wait a few minutes and try again.' });
+    const waitSeconds = rateLimitWaitSeconds(ipHits, ip, PAIR_TTL_MS);
+    return res.status(429).json({ error: `Too many attempts from this network. Please wait about ${Math.ceil(waitSeconds / 60)} minute(s) and try once.`, waitSeconds });
   }
-  const number = String(req.body?.number || '').replace(/\D/g, '');
   if (!/^\d{10,15}$/.test(number)) {
     return res.status(400).json({ error: 'Enter your WhatsApp number with country code, digits only. Example: 2349010809436' });
   }
@@ -1246,7 +1295,11 @@ app.post('/pair', async (req, res) => {
     }
   }
   if (rateLimited(numberHits, hash(number), 6, PAIR_TTL_MS)) {
-    return res.status(429).json({ error: 'Too many codes for this number. WhatsApp limits pairing codes — wait 10 minutes, then tap Generate once.' });
+    const waitSeconds = rateLimitWaitSeconds(numberHits, hash(number), PAIR_TTL_MS);
+    return res.status(429).json({
+      error: `Too many codes for this number. WhatsApp limits pairing codes — wait about ${Math.ceil(waitSeconds / 60)} minute(s), then tap Generate once and enter the code straight away.`,
+      waitSeconds,
+    });
   }
 
   const existing = sessions.get(number);
@@ -1288,6 +1341,9 @@ app.post('/pair', async (req, res) => {
       if (existing) existing.status = 'connecting';
     }
     saveIdentity(number, browserIdentity);
+    // A fresh explicit Generate tap gets a fresh restart budget; without
+    // this, pairRestarts from an earlier attempt stayed exhausted forever.
+    if (existing) { existing.pairRestarts = 0; existing.lastDisconnectCode = null; existing.lastPairError = null; }
     const entry = await startSession(number, { requestCode: method === 'code', requestQr: method === 'qr', browserIdentity });
     const managePassword = newManagePassword();
     entry.manageHash = manageHash(number, managePassword);
@@ -1344,8 +1400,14 @@ app.get('/status', async (req, res) => {
   const token = String(req.query.token || '');
   for (const entry of sessions.values()) {
     if (entry.pairToken && entry.pairToken === token) {
+      // Non-sensitive diagnostics for the token holder only, so the page
+      // can stop showing a dead code and say what actually happened.
       return res.json({ status: entry.status, code: entry.status === 'code_ready' ? entry.code : null,
         qr: entry.status === 'qr_ready' ? entry.qrDataUrl : null, qrUpdatedAt: entry.qrUpdatedAt || null,
+        disconnectCode: entry.lastDisconnectCode || null,
+        pairRestarts: entry.pairRestarts || 0,
+        codeIssuedAt: entry.codeIssuedAt || null,
+        message: ['pair_failed', LOGGED_OUT].includes(entry.status) ? (entry.lastPairError || null) : null,
         expiresInSeconds: Math.max(0, Math.ceil((entry.pairExpiresAt - Date.now()) / 1000)) });
     }
   }
