@@ -1,7 +1,6 @@
 import 'dotenv/config';
 import makeWASocket, {
   useMultiFileAuthState,
-  DisconnectReason,
   fetchLatestBaileysVersion,
   Browsers,
 } from '@whiskeysockets/baileys';
@@ -17,6 +16,7 @@ import {
   createReconnect, disconnectCode, isFatalDisconnect, fatalReason,
   installProcessGuards,
 } from './lib/reconnect.js';
+import { isLoggedOutDisconnect, clearAuthDir, notifyLogoutWebhook } from './lib/logout.js';
 
 const startedAt = Date.now();
 const settings = loadSettings();
@@ -138,11 +138,36 @@ async function startBot() {
       const code = disconnectCode(lastDisconnect);
       closeCurrentSocket();
       if (shuttingDown) return;
+      if (isLoggedOutDisconnect(code)) {
+        // 401 loggedOut: WhatsApp unlinked this device. The auth creds in
+        // ./session are dead forever, but user data (data/settings.json —
+        // premium, member rank, group settings) must survive. Clear ONLY
+        // the dead auth, tell the owner exactly how to re-pair, notify the
+        // optional webhook, then exit so pm2/systemd restarts the bot —
+        // on restart it is unregistered, so PAIRING_NUMBER gets a fresh
+        // pairing code automatically (or a QR if no number is set).
+        console.log(`🚪 ${botName()} was LOGGED OUT by WhatsApp (device unlinked).`);
+        console.log('💾 Your settings, premium and rank data are kept — only the dead login was cleared.');
+        if (config.pairingNumber) {
+          console.log(`🔗 RE-PAIR: restart the bot (pm2/systemd does this automatically) and a fresh pairing code for ${config.pairingNumber} will appear here.`);
+          console.log('   Enter it in WhatsApp → Linked devices → Link a device → Link with phone number.');
+        } else {
+          console.log('🔗 RE-PAIR: restart the bot and scan the QR code, or set PAIRING_NUMBER in .env to get a pairing code on restart.');
+          console.log('   WhatsApp → Linked devices → Link a device.');
+        }
+        flushSettingsSync();
+        clearAuthDir(path.join(process.cwd(), 'session'));
+        notifyLogoutWebhook({
+          number: config.pairingNumber || config.ownerNumber,
+          repairUrl: '',
+        }).catch(() => { /* webhook must never block exit */ })
+          .finally(() => process.exit(0));
+        // Never hang waiting on a webhook.
+        setTimeout(() => process.exit(0), 6000).unref?.();
+        return;
+      }
       if (isFatalDisconnect(code)) {
         console.log(`🚪 ${botName()} disconnected: ${fatalReason(code)}. Not reconnecting.`);
-        if (code === DisconnectReason.loggedOut) {
-          console.log('Delete the ./session folder, then start again to pair fresh.');
-        }
         flushSettingsSync();
         process.exit(0);
       }

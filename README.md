@@ -159,7 +159,17 @@ The bot is built to stay online for a long time and to recover by itself:
 - **Sessions persist on disk:** single-bot credentials live in `session/`, pairing-server credentials in `pairing/sessions/<number>/`. Restarting the process resumes the same paired device — no new pairing code, no Session ID. On pairing-server restart, every paired session auto-resumes (staggered, so WhatsApp is not hit by a reconnect storm).
 - **Crash safety:** a stray error in one command/session is logged and does not kill the other bots. On a fatal error the process saves state and exits so pm2/systemd can restart it clean; settings and the pairing registry are written atomically, so a crash mid-save cannot wipe them.
 - **Memory caps:** anti-delete cache, presence/online tracking, group-metadata cache and rate-limit maps are all capped, so a long-running bot does not grow until the host kills it.
-- **Health check:** the pairing server answers `GET /health` with uptime, online/reconnecting session counts, capacity and memory — point an uptime monitor at it.
+- **Health check:** the pairing server answers `GET /health` with uptime, online/reconnecting/logged-out session counts, capacity and memory — point an uptime monitor at it.
+
+### 🚪 Logout recovery — one-click re-pair, nothing lost
+
+If WhatsApp logs a paired bot out (device unlinked, disconnect code 401), reconnecting can never revive the dead login — a fresh pairing code is required. The bot handles it without losing anything:
+
+- **Status becomes `logged_out`** on the pairing dashboard and in `GET /health` (`loggedOut` count), even after a server restart.
+- **Your data is kept:** the GitHub registry link, per-instance settings, premium, member rank/tenure and group settings all survive. Only the dead auth credentials are cleared.
+- **Owner is notified:** the dashboard shows a “logged out” notice, and if the server owner sets `LOGOUT_WEBHOOK_URL`, a JSON alert (`event: "bot_logged_out"`, number, GitHub username, time, dashboard link) is POSTed there — point it at a Discord/Slack webhook or your own endpoint.
+- **One-click re-pair:** on the dashboard, tap **🔗 Re-pair** next to the logged-out number. A fresh pairing code for the **same number** appears — no re-entering the number, no GitHub sign-in again (you are already signed in). Enter the code in WhatsApp → Linked devices → Link with phone number, and the bot comes back online with everything kept. If the code expires unused, the session simply returns to `logged_out` and you can tap Re-pair again.
+- **Single-bot mode (`npm start`):** on logout the bot clears only the dead login in `session/` (your `data/` settings/premium/rank stay), prints clear re-pair instructions, sends the webhook alert if configured, and exits so pm2/systemd restarts it. On restart, if `PAIRING_NUMBER` is set, a fresh pairing code is generated automatically; otherwise scan the QR code.
 
 **How long it actually lasts depends on the hosting, not the code:**
 
@@ -277,7 +287,7 @@ For the fastest replies when hosting:
 
 ## Troubleshooting
 
-- **Bot logged out:** delete the `session` folder, start again, and pair fresh.
+- **Bot logged out:** don't delete anything. Pairing server: open your dashboard and tap **🔗 Re-pair** for a fresh code (settings/premium/rank are kept). Single bot: restart it — with `PAIRING_NUMBER` set, a fresh pairing code appears in the console; otherwise scan the QR.
 - **Pairing code expired:** restart the bot to get a new code and enter it immediately.
 - **Command not responding:** check MODE — in private mode, only OWNER_NUMBER can trigger commands. Check the prefix is `.`
 - **Group command failing:** make the bot an admin in the group.
