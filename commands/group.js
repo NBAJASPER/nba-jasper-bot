@@ -1,5 +1,6 @@
 import { groupSettings, saveSettings } from '../lib/settings.js';
-import { numberOf } from '../lib/utils.js';
+import { numberOf, targetJids } from '../lib/utils.js';
+import { config } from '../config.js';
 
 const cmd = (name, aliases, desc, run, opts = {}) => ({ name, aliases, category: 'GROUP', desc, run, groupOnly: true, ...opts });
 
@@ -17,14 +18,7 @@ async function requireAdmin(ctx) {
   if (!ctx.isOwner && !admins.includes(ctx.sender)) { await ctx.reply('⚠️ Only a group admin can use this command.'); return null; }
   return m;
 }
-function targetOf(ctx) {
-  const mentioned = ctx.msg.message?.extendedTextMessage?.contextInfo?.mentionedJid || [];
-  const quoted = ctx.msg.message?.extendedTextMessage?.contextInfo?.participant;
-  if (mentioned.length) return mentioned;
-  if (quoted) return [quoted];
-  const num = (ctx.args[0] || '').replace(/\D/g, '');
-  return num ? [`${num}@s.whatsapp.net`] : [];
-}
+const targetOf = targetJids;
 
 export default [
   cmd('groupinfo', ['ginfo', 'infogc'], 'Group info', async (ctx) => {
@@ -87,5 +81,118 @@ export default [
     else return ctx.reply(`👋 Welcome is *${g.welcome ? 'ON' : 'OFF'}*. Use .welcome on/off`);
     saveSettings();
     return ctx.reply(`👋 Welcome/goodbye is now *${g.welcome ? 'ON' : 'OFF'}*.`);
+  }),
+
+  cmd('antispam', [], 'Anti-spam flood protection on/off (admin)', async (ctx) => {
+    if (!(await requireAdmin(ctx))) return;
+    const g = groupSettings(ctx.jid);
+    const v = (ctx.args[0] || '').toLowerCase();
+    if (v === 'on') g.antispam = true; else if (v === 'off') g.antispam = false;
+    else return ctx.reply(`🛡️ Antispam is *${g.antispam ? 'ON' : 'OFF'}*. Use .antispam on/off`);
+    saveSettings();
+    return ctx.reply(`🛡️ Antispam is now *${g.antispam ? 'ON' : 'OFF'}*.`);
+  }),
+  cmd('antibadword', ['antibad'], 'Anti-bad-word filter on/off (admin)', async (ctx) => {
+    if (!(await requireAdmin(ctx))) return;
+    const g = groupSettings(ctx.jid);
+    const v = (ctx.args[0] || '').toLowerCase();
+    if (v === 'on') g.antibadword = true; else if (v === 'off') g.antibadword = false;
+    else return ctx.reply(`🤬 Antibadword is *${g.antibadword ? 'ON' : 'OFF'}*. Use .antibadword on/off`);
+    saveSettings();
+    return ctx.reply(`🤬 Antibadword is now *${g.antibadword ? 'ON' : 'OFF'}*.`);
+  }),
+  cmd('goodbye', [], 'Goodbye message on/off (admin)', async (ctx) => {
+    if (!(await requireAdmin(ctx))) return;
+    const g = groupSettings(ctx.jid);
+    const v = (ctx.args[0] || '').toLowerCase();
+    if (v === 'on') g.goodbye = true; else if (v === 'off') g.goodbye = false;
+    else return ctx.reply(`👋 Goodbye is *${g.goodbye ? 'ON' : 'OFF'}*. Use .goodbye on/off`);
+    saveSettings();
+    return ctx.reply(`👋 Goodbye is now *${g.goodbye ? 'ON' : 'OFF'}*.`);
+  }),
+  cmd('setwelcome', [], 'Set custom welcome text (admin)', async (ctx) => {
+    if (!(await requireAdmin(ctx))) return;
+    if (!ctx.text) return ctx.reply('Usage: .setwelcome Welcome @user to @group! Read the rules.');
+    const g = groupSettings(ctx.jid);
+    g.welcomeText = ctx.text; g.welcome = true;
+    saveSettings();
+    return ctx.reply('✅ Welcome text saved. Placeholders: @user and @group.');
+  }),
+  cmd('setgoodbye', [], 'Set custom goodbye text (admin)', async (ctx) => {
+    if (!(await requireAdmin(ctx))) return;
+    if (!ctx.text) return ctx.reply('Usage: .setgoodbye Goodbye @user, we will miss you!');
+    const g = groupSettings(ctx.jid);
+    g.goodbyeText = ctx.text; g.goodbye = true;
+    saveSettings();
+    return ctx.reply('✅ Goodbye text saved. Placeholders: @user and @group.');
+  }),
+  cmd('warn', [], 'Warn a member, 3 warns = kick (admin)', async (ctx) => {
+    if (!(await requireAdmin(ctx))) return;
+    const [target] = targetOf(ctx);
+    if (!target) return ctx.reply('Tag a person: .warn @user');
+    if (numberOf(target) === config.ownerNumber) return ctx.reply('👑 The owner cannot be warned.');
+    const g = groupSettings(ctx.jid);
+    g.warnings[target] = (g.warnings[target] || 0) + 1;
+    const count = g.warnings[target];
+    saveSettings();
+    if (count >= 3) {
+      delete g.warnings[target];
+      saveSettings();
+      try { await ctx.sock.groupParticipantsUpdate(ctx.jid, [target], 'remove'); } catch { /* ignore */ }
+      return ctx.reply(`🚫 @${numberOf(target)} reached 3 warnings and has been removed.`, { mentions: [target] });
+    }
+    return ctx.reply(`⚠️ @${numberOf(target)} warning *${count}/3*. Be careful.`, { mentions: [target] });
+  }),
+  cmd('warnings', ['warns'], 'Show warnings for a member', async (ctx) => {
+    const [target] = targetOf(ctx);
+    const who = target || ctx.sender;
+    const count = groupSettings(ctx.jid).warnings[who] || 0;
+    return ctx.reply(`⚠️ @${numberOf(who)} has *${count}/3* warnings.`, { mentions: [who] });
+  }),
+  cmd('resetwarn', ['clearwarn'], 'Reset warnings (admin)', async (ctx) => {
+    if (!(await requireAdmin(ctx))) return;
+    const [target] = targetOf(ctx);
+    if (!target) return ctx.reply('Tag a person: .resetwarn @user');
+    delete groupSettings(ctx.jid).warnings[target];
+    saveSettings();
+    return ctx.reply(`✅ Warnings reset for @${numberOf(target)}.`, { mentions: [target] });
+  }),
+  cmd('groupstats', ['gstats'], 'Group statistics', async (ctx) => {
+    const m = await meta(ctx);
+    const g = groupSettings(ctx.jid);
+    const warned = Object.keys(g.warnings).length;
+    return ctx.reply(`📊 *${m.subject}*
+👤 Members: ${m.participants.length}
+👑 Admins: ${adminsOf(m).length}
+🔗 Antilink: ${g.antilink ? 'ON' : 'OFF'} · 🛡️ Antispam: ${g.antispam ? 'ON' : 'OFF'} · 🤬 Antibadword: ${g.antibadword ? 'ON' : 'OFF'}
+👋 Welcome: ${g.welcome ? 'ON' : 'OFF'} · Goodbye: ${g.goodbye ? 'ON' : 'OFF'}
+⚠️ Members with warnings: ${warned}`);
+  }),
+  cmd('mute', ['close'], 'Only admins can send messages (admin)', async (ctx) => {
+    if (!(await requireAdmin(ctx))) return;
+    await ctx.sock.groupSettingUpdate(ctx.jid, 'announcement');
+    return ctx.reply('🔇 Group muted — only admins can send messages now.');
+  }),
+  cmd('unmute', ['open'], 'Everyone can send messages (admin)', async (ctx) => {
+    if (!(await requireAdmin(ctx))) return;
+    await ctx.sock.groupSettingUpdate(ctx.jid, 'not_announcement');
+    return ctx.reply('🔊 Group unmuted — everyone can send messages.');
+  }),
+  cmd('setgname', ['setnamegc'], 'Change group name (admin)', async (ctx) => {
+    if (!(await requireAdmin(ctx))) return;
+    if (!ctx.text) return ctx.reply('Usage: .setgname New Group Name');
+    await ctx.sock.groupUpdateSubject(ctx.jid, ctx.text.slice(0, 100));
+    return ctx.reply(`✅ Group name changed to *${ctx.text}*`);
+  }),
+  cmd('setgdesc', ['setdesc'], 'Change group description (admin)', async (ctx) => {
+    if (!(await requireAdmin(ctx))) return;
+    if (!ctx.text) return ctx.reply('Usage: .setgdesc Welcome to our gaming group!');
+    await ctx.sock.groupUpdateDescription(ctx.jid, ctx.text.slice(0, 512));
+    return ctx.reply('✅ Group description updated.');
+  }),
+  cmd('resetlink', ['revoke'], 'Reset group invite link (admin)', async (ctx) => {
+    if (!(await requireAdmin(ctx))) return;
+    const code = await ctx.sock.groupRevokeInvite(ctx.jid);
+    return ctx.reply(`🔗 New invite link: https://chat.whatsapp.com/${code}`);
   }),
 ];

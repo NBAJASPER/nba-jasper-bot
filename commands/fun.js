@@ -1,5 +1,5 @@
-import { pick, fetchJson } from '../lib/utils.js';
-import { truths, dares, compliments, pickups, quiz } from '../lib/fun.js';
+import { pick, fetchJson, numberOf, targetJids } from '../lib/utils.js';
+import { truths, dares, compliments, pickups, quiz, wouldYouRather, neverHaveIEver, characters, hangmanWords } from '../lib/fun.js';
 import { saveSettings } from '../lib/settings.js';
 
 const cmd = (name, aliases, category, desc, run) => ({ name, aliases, category, desc, run });
@@ -7,6 +7,8 @@ const cmd = (name, aliases, category, desc, run) => ({ name, aliases, category, 
 // small in-memory game state
 const quizState = new Map(); // jid -> answer
 const tttState = new Map(); // jid -> board array
+const hangmanState = new Map(); // jid -> { word, guessed:Set, wrong }
+const mathState = new Map(); // jid -> answer
 
 async function sendImage(ctx, url, caption) {
   try {
@@ -106,5 +108,67 @@ export default [
     eco.balance += 100;
     saveSettings();
     return ctx.reply(`🎁 +100 coins! Balance now: *${eco.balance} coins*`);
+  }),
+
+  cmd('hangman', [], 'GAMES', 'Hangman word game', async (ctx) => {
+    const arg = (ctx.args[0] || '').toLowerCase();
+    if (arg === 'start' || !hangmanState.has(ctx.jid)) {
+      const word = pick(hangmanWords);
+      hangmanState.set(ctx.jid, { word, guessed: new Set(), wrong: 0 });
+      return ctx.reply(`🪢 *Hangman* — guess a letter: .hangman a\nWord: ${word.split('').map(() => '_').join(' ')} (${word.length} letters)\nWrong guesses allowed: 6`);
+    }
+    const state = hangmanState.get(ctx.jid);
+    if (!/^[a-z]$/.test(arg)) return ctx.reply('Guess one letter: .hangman a');
+    if (state.guessed.has(arg)) return ctx.reply(`You already guessed *${arg}*.`);
+    state.guessed.add(arg);
+    if (!state.word.includes(arg)) state.wrong += 1;
+    const shown = state.word.split('').map((c) => (state.guessed.has(c) ? c : '_')).join(' ');
+    if (!shown.includes('_')) { hangmanState.delete(ctx.jid); return ctx.reply(`🎉 You win! The word was *${state.word}*`); }
+    if (state.wrong >= 6) { hangmanState.delete(ctx.jid); return ctx.reply(`💀 Game over! The word was *${state.word}*`); }
+    return ctx.reply(`🪢 ${shown}\nWrong: ${state.wrong}/6 · Guessed: ${[...state.guessed].join(', ')}`);
+  }),
+  cmd('math', ['mathquiz'], 'GAMES', 'Math quiz', async (ctx) => {
+    if (ctx.text && mathState.has(ctx.jid)) {
+      const ans = mathState.get(ctx.jid);
+      mathState.delete(ctx.jid);
+      return ctx.reply(Number(ctx.text) === ans ? '✅ Correct! Fast brain 🔥' : `❌ Not correct. The answer is *${ans}*`);
+    }
+    const a = 3 + Math.floor(Math.random() * 40);
+    const b = 3 + Math.floor(Math.random() * 30);
+    const op = pick(['+', '-', '*']);
+    const ans = op === '+' ? a + b : op === '-' ? a - b : a * b;
+    mathState.set(ctx.jid, ans);
+    return ctx.reply(`🧮 *Math:* What is ${a} ${op} ${b}?\nReply: .math <answer>`);
+  }),
+  cmd('wyr', ['wouldyourather'], 'FUN', 'Would you rather', async (ctx) => ctx.reply(`🤔 ${pick(wouldYouRather)}`)),
+  cmd('nhie', ['neverhaveiever'], 'FUN', 'Never have I ever', async (ctx) => ctx.reply(pick(neverHaveIEver))),
+  cmd('ship', ['love', 'match'], 'FUN', 'Ship two people', async (ctx) => {
+    const targets = targetJids(ctx);
+    const a = targets[0] || ctx.sender;
+    const b = targets[1] || targets[0];
+    if (!b || a === b) return ctx.reply('Usage: .ship @person1 @person2');
+    const seed = [...(a + b)].reduce((s, c) => s + c.charCodeAt(0), 0);
+    const pct = 40 + (seed % 61);
+    const hearts = '❤️'.repeat(Math.round(pct / 20)) + '🤍'.repeat(5 - Math.round(pct / 20));
+    return ctx.reply(`💘 *Ship Result*\n@${numberOf(a)} + @${numberOf(b)}\n${hearts} *${pct}%*`, { mentions: [a, b] });
+  }),
+  cmd('character', ['whoami'], 'FUN', 'Your game character type', async (ctx) =>
+    ctx.reply(`🎭 @${numberOf(ctx.sender)}, you are ${pick(characters)}.`, { mentions: [ctx.sender] })),
+  cmd('meme', ['memes'], 'FUN', 'Random meme', async (ctx) => {
+    try {
+      const data = await fetchJson('https://meme-api.com/gimme');
+      if (!data.url) throw new Error('empty');
+      return sendImage(ctx, data.url, `😂 ${data.title || 'Meme'}`);
+    } catch { return ctx.reply('😂 The meme service is not responding right now. Try again.'); }
+  }),
+  cmd('pokemon', ['poke'], 'FUN', 'Random Pokémon info', async (ctx) => {
+    try {
+      const id = ctx.args[0] ? ctx.args[0].toLowerCase() : 1 + Math.floor(Math.random() * 898);
+      const data = await fetchJson(`https://pokeapi.co/api/v2/pokemon/${id}`);
+      const types = data.types.map((t) => t.type.name).join(', ');
+      const img = data.sprites?.other?.['official-artwork']?.front_default || data.sprites?.front_default;
+      const caption = `⚡ *${data.name}* (#${data.id})\nType: ${types}\nHeight: ${data.height / 10}m · Weight: ${data.weight / 10}kg`;
+      return img ? sendImage(ctx, img, caption) : ctx.reply(caption);
+    } catch { return ctx.reply('⚡ Pokémon not found. Try .pokemon pikachu'); }
   }),
 ];

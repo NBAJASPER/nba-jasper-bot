@@ -1,6 +1,7 @@
 import { config } from '../config.js';
 import { pick, formatUptime, fetchText, numberOf } from '../lib/utils.js';
 import { jokes, facts, quotes, eightBall } from '../lib/fun.js';
+import { isPremium } from '../lib/settings.js';
 
 const cmd = (name, aliases, category, desc, run, opts = {}) => ({ name, aliases, category, desc, run, ...opts });
 
@@ -25,7 +26,7 @@ export default [
   cmd('weather', [], 'GENERAL', 'Weather for a city', async (ctx) => {
     const city = ctx.text || 'Lagos';
     try {
-      const out = await fetchText(`https://wttr.in/${encodeURIComponent(city)}?format=%l:+%c+%t,+feels+%f,+humidity+%h,+wind+%w`);
+      const out = await fetchText(`https://wttr.in/${encodeURIComponent(city)}?format=%l:+%c+%t,+feels+%f,+humidity+%h,+wind+%w,+rain+%p`);
       return ctx.reply(`🌤️ ${out.trim()}`);
     } catch {
       return ctx.reply('🌤️ The weather service is not responding right now. Try again later, e.g. .weather Abuja');
@@ -37,4 +38,12 @@ export default [
     ctx.reply('🔗 *Pairing*\nPairing happens where the bot is running (PC/panel/Termux), not inside the chat.\nSet PAIRING_NUMBER in .env, start the bot, and enter the code in WhatsApp → Linked devices → Link with phone number.\n⚠️ Use a spare number first. Do not pair your main number on any free bot website.')),
   cmd('script', ['sc', 'repo', 'github'], 'GENERAL', 'About this bot', async (ctx) =>
     ctx.reply(`🤖 *${config.botName}*\nOriginal bot code built for ${config.store.name}.\nType ${config.prefix}menu to see commands.`)),
+
+  cmd('menu2', ['textmenu'], 'GENERAL', 'Text-only menu', async (ctx) => ctx.showMenu(true)),
+  cmd('version', ['ver'], 'GENERAL', 'Bot version', async (ctx) =>
+    ctx.reply(`🤖 *${ctx.settings.botName || config.botName}* v2.1.0 — Outstanding Edition 🔥\nType ${ctx.prefix}menu to explore.`)),
+  cmd('mypremium', ['premiumstatus'], 'GENERAL', 'Check your premium status', async (ctx) =>
+    ctx.reply(ctx.isOwner || isPremium(ctx.sender)
+      ? '👑 You have premium access. Enjoy .imagine and .logo!'
+      : '⭐ You are on the free plan. Premium unlocks .imagine and .logo — ask the owner to add you.')),
 ];
