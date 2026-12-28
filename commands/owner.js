@@ -107,6 +107,12 @@ export default [
     saveSettings();
     return ctx.reply(`✅ Bot name changed to *${ctx.settings.botName}*.`);
   }),
+  cmd('setownername', ['ownername'], 'Change owner display name for this bot', async (ctx) => {
+    if (!ctx.text) return ctx.reply('Usage: .setownername Your Name');
+    ctx.settings.ownerName = ctx.text.slice(0, 40);
+    saveSettings();
+    return ctx.reply(`✅ Owner name changed to *${ctx.settings.ownerName}*.`);
+  }),
   cmd('setprefix', ['prefix'], 'Change command prefix', async (ctx) => {
     const v = (ctx.args[0] || '').trim();
     if (!v || v.length > 2) return ctx.reply('Usage: .setprefix !  (1-2 characters)');
