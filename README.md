@@ -2,7 +2,7 @@
 
 ![NBA JASPER BOT](assets/menu-banner.webp)
 
-**v2.0.0 — Outstanding Edition** 🔥 139 commands · banner menu · guided store orders · group protection · economy & levels · maker tools · AI images · easy pairing server
+**v3.0.0 — 383 Commands Edition** 🔥 383 commands · Naruto/Itachi banner menu · anime reactions · maker & audio effects · guided store orders · group protection · economy & levels · AI tools · premium · easy pairing server
 
 Original WhatsApp MD-style bot for **NBA JASPER TECH STORE** — `.menu` with categories, store prices, group tools, games, fun, tools and owner controls.
 
@@ -120,24 +120,27 @@ pm2 save
 
 Store prices and accounts are in `config.js` + `lib/store.js` — edit there when prices change.
 
-## Commands (139)
+## Commands (383)
 
-Type `.menu` (banner image menu, reply with a number to open a category) or `.menu2` for text only.
+Type `.menu` to see everything in one straight list: the Naruto/Itachi anime legends banner image first, then every category and every command in order — no numbering and no reply-with-a-number step, just type the command you want. `.menu2` sends the same full list as text only. The list is sent in a few consecutive messages because WhatsApp limits message length.
 
-- **GENERAL:** `.menu .menu2 .ping .uptime .alive .owner .joke .fact .quote .8ball .weather .jid .pair .script .version .mypremium`
-- **STORE:** `.store .order .cancelorder .myorder .sensitivity .rank .diamonds .data .gear .website .pay` — `.order` is a guided order flow with price calculation and payment account. Store keyword auto-reply (`.autoreply on/off`, auto-on in public mode) answers hi/price/data/diamond/rank/account messages.
-- **GROUP:** `.groupinfo .admins .tagall .hidetag .promote .demote .kick .grouplink .resetlink .antilink .antispam .antibadword .welcome .goodbye .setwelcome .setgoodbye .warn .warnings .resetwarn .groupstats .mute .unmute .setgname .setgdesc`
-- **FUN:** `.truth .dare .compliment .pickup .wyr .nhie .ship .character .meme .pokemon`
-- **GAMES:** `.rps .quiz .ttt .hangman .math`
-- **ANIMALS/ANIME:** `.cat .dog .waifu .neko`
-- **ECONOMY:** `.balance .daily .work .shop .buy .inventory .transfer .leaderboard .profile` (XP and levels on every command)
-- **TOOLS:** `.qr .calc .translate .sticker .toimg .attp .ttp .logo .fancy .reverse .emojimix .tts .lyrics .define .crypto .password .uuid .base64 .unbase64 .shorten`
-- **AI:** `.ai` (needs an OpenAI API key), `.imagine` (free AI image, premium)
-- **MEDIA:** `.play .tiktok` — info only, no piracy downloaders on purpose
-- **PREMIUM:** `.premium .buypremium .redeem .removebg .toanime .ocr .aipro .setreply .listreply .delreply .schedule .custommenu .save .saved .delsaved .ffcoach .pricealert .premiumsticker .voice .translatevoice`
-- **OWNER:** `.mode .autoread .autotyping .anticall .autoreply .settings .restart .broadcast` (disabled, anti-spam) `.gencode .premiumlist .addpremium .delpremium .ban .unban .blocklist .stats .setbotname .setprefix`
+- **GENERAL (25):** `.menu .ping .uptime .owner .joke .fact .quote .8ball .weather .jid .pair .script .menu2 .version .mypremium .support .donate .deploy .tutorial .faq .changelog .groupid .botinfo .commandcount .privacy`
+- **STORE (21):** `.store .sensitivity .rank .diamonds .data .gear .website .pay .order .cancelorder .myorder .prices .promo .referral .carry1st .jforce .uidcheck .starcalc .datacalc .contact .delivery`
+- **GROUP (39):** `.groupinfo .admins .tagall .hidetag .promote .demote .kick .grouplink .antilink .welcome .antispam .antibadword .antiparentabuse .parentwarns .resetparentwarn .goodbye .setwelcome .setgoodbye .warn .warnings .resetwarn .groupstats .mute .unmute .setgname .setgdesc .resetlink .antitag .rules .setrules .poll .vote .addmember .setgicon .membercount .tagadmins .onlinecount .delmessage .slowmode`
+- **FUN (38):** `.truth .dare .compliment .pickup .wyr .nhie .ship .character .meme .pokemon .insult .flirt .shayari .advice .roast .praise .handsome .beautiful .smart .cool .cute .legendcheck .couple .checkme .tod .riddle .readmore .say .echo .husbu .dadjoke .pun .lovecheck .luck .mood .gamertag .caption .hashtag`
+- **GAMES (27):** `.rps .quiz .tictactoe .hangman .math .trivia .dice .coinflip .slots .casino .guessnumber .scramble .anagram .memory .minesweeper .connect4 .dino .snake .puzzle .reaction .typingtest .blackjack .roulette .lottery .wheel .higherlower .capitals`
+- **ANIMALS (16):** `.cat .dog .fox .panda .bird .koala .raccoon .kangaroo .whale .lion .tiger .elephant .monkey .rabbit .frog .penguin`
+- **ANIME (34):** `.waifu .neko .shinobu .megumin .bully .cuddle .cry .hug .awoo .kiss .lick .pat .smug .bonk .yeet .blush .smile .wave .highfive .handhold .nom .bite .glomp .slap .kill .happy .wink .poke .dance .cringe .facepalm .husbando .kitsune .animequote`
+- **ECONOMY (21):** `.balance .daily .shop .buy .inventory .work .transfer .leaderboard .profile .weekly .monthly .beg .deposit .withdraw .networth .rob .gamble .mine .fish .hunt .cooldowns`
+- **TOOLS (60):** `.qr .calc .translate .sticker .toimg .attp .ttp .logo .fancy .reverse .emojimix .tts .lyrics .define .crypto .password .uuid .base64 .unbase64 .shorten .currency .km2miles .miles2km .kg2lb .lb2kg .c2f .f2c .timecity .date .agecalc .bmi .percentage .discount .loan .tipcalc .binary .unbinary .hex .unhex .morse .unmorse .urlencode .urldecode .jsonformat .md5 .sha256 .synonym .antonym .btcprice .ethprice .ipinfo .screenshot .carbon .textbold .textitalic .textmono .textbubble .textsquare .wordcount .randomcolor`
+- **AI (12):** `.ai .imagine .imagine2 .gemini .aiwrite .aisummarize .aitranslate .aicode .aistory .aipoem .aiquote .aiadvice`
+- **MEDIA (14):** `.play .tiktok .songsearch .movieinfo .animesearch .mangasearch .wallpaper .imagesearch .ytsearch .news .football .pinterest .tiktokinfo .iginfo`
+- **MAKER (19):** `.logoneon .logofire .logoice .logogold .logopurple .brat .qc .wanted .jail .triggered .wasted .circlecrop .blurimg .grayimg .invertimg .sepiaimg .resizeimg .rotateimg .flipimg`
+- **AUDIO (10):** `.bass .nightcore .slowed .reverb .echoaudio .robotvoice .chipmunk .deepvoice .fastaudio .reverseaudio`
+- **PREMIUM (19):** `.premium .redeem .removebg .toanime .ocr .aipro .setreply .listreply .delreply .schedule .custommenu .save .saved .delsaved .ffcoach .pricealert .premiumsticker .voice .translatevoice`
+- **OWNER (28):** `.autostatus .autobio .alwaysonline .maintenance .setpp .block .unblock .joingroup .leavegroup .backup .mode .autoread .autotyping .anticall .restart .broadcast .settings .autoreply .premiumlist .addpremium .delpremium .ban .unban .blocklist .stats .setbotname .setprefix .gencode`
 
-Free users get 3 `.imagine` and 3 `.logo` per day; premium is unlimited. Premium-only commands are listed under PREMIUM above. Group admin commands require the bot to be a group admin, and only admins/the owner can use them. Three warnings (`.warn`) removes a member.
+Free users get 3 `.imagine` and 3 `.logo` per day; premium is unlimited. Premium-only commands are listed under PREMIUM above. Group admin commands require the bot to be a group admin, and only admins/the owner can use them. Three warnings (`.warn`) removes a member. With `.antiparentabuse on`, anyone who abuses another person's parents is warned automatically (message deleted when the bot is admin); 3 parent-abuse warnings removes the member. Check with `.parentwarns @user`, reset with `.resetparentwarn @user`.
 
 
 ## 👑 Premium
@@ -173,6 +176,17 @@ Owner tools: `.gencode <days>` (36500 = lifetime), `.addpremium @user <days>`, `
 Built for NBA JASPER TECH STORE · https://nba-jasper-tech-store.neocities.org/ · TikTok @nba_jasper
 
 ## Changelog
+
+### v3.0.0 — 380 Commands Edition
+- Expanded from 139 to **380 primary commands** (645 names including aliases) in 15 categories
+- Anime reactions (hug, kiss, pat, bonk, dance...), animals, fun checks, 27 games
+- 60 tools: currency/unit converters, morse/binary/hex, hashes, screenshot, carbon, text styles
+- Maker: 5 logo styles, brat, quote card, wanted/jail/triggered/wasted posters, image effects (blur, grayscale, invert, sepia, circle crop...)
+- Audio effects with ffmpeg: bass, nightcore, slowed, reverb, robot, chipmunk and more
+- Economy+: weekly/monthly, bank deposit/withdraw, rob, gamble, mine/fish/hunt, cooldowns
+- AI writing tools, media search (anime/manga/movie/news/football), store calculators (.starcalc, .datacalc, .uidcheck)
+- Group: antitag, rules, polls, slowmode; Owner: maintenance mode, block/unblock, join/leave group, backup
+- Menu stays one straight list with no numbers; long list is chunked across messages
 
 ### v2.1.0 — Premium Edition
 - Premium system: OPay payment (₦1,000/30d, ₦2,500/90d, ₦7,500 lifetime), one-time activation codes (`.gencode` / `.redeem`), free daily limits for `.imagine`/`.logo`, premium unlimited
