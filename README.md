@@ -2,7 +2,7 @@
 
 ![NBA JASPER BOT](assets/menu-banner.webp)
 
-**v3.0.0 — 386 Commands Edition** 🔥 386 commands · Naruto/Itachi banner menu · anime reactions · maker & audio effects · guided store orders · group protection · economy & levels · AI tools · premium · easy pairing server
+**v3.0.0 — 387 Commands Edition** 🔥 387 commands · Naruto/Itachi banner menu · anime reactions · maker & audio effects · guided store orders · group protection · economy & levels · AI tools · premium · easy pairing server
 
 Original WhatsApp MD-style bot for **NBA JASPER TECH STORE** — `.menu` with categories, store prices, group tools, games, fun, tools and owner controls.
 
@@ -120,13 +120,13 @@ pm2 save
 
 Store prices and accounts are in `config.js` + `lib/store.js` — edit there when prices change.
 
-## Commands (386)
+## Commands (387)
 
 Type `.menu` to see everything in one straight list: the Naruto/Itachi anime legends banner image first, then every category and every command in order — no numbering and no reply-with-a-number step, just type the command you want. `.menu2` sends the same full list as text only. The list is sent in a few consecutive messages because WhatsApp limits message length.
 
 - **GENERAL (25):** `.menu .ping .uptime .owner .joke .fact .quote .8ball .weather .jid .pair .script .menu2 .version .mypremium .support .donate .deploy .tutorial .faq .changelog .groupid .botinfo .commandcount .privacy`
 - **STORE (21):** `.store .sensitivity .rank .diamonds .data .gear .website .pay .order .cancelorder .myorder .prices .promo .referral .carry1st .jforce .uidcheck .starcalc .datacalc .contact .delivery`
-- **GROUP (39):** `.groupinfo .admins .tagall .hidetag .promote .demote .kick .grouplink .antilink .welcome .antispam .antibadword .antiparentabuse .parentwarns .resetparentwarn .goodbye .setwelcome .setgoodbye .warn .warnings .resetwarn .groupstats .mute .unmute .setgname .setgdesc .resetlink .antitag .rules .setrules .poll .vote .addmember .setgicon .membercount .tagadmins .onlinecount .delmessage .slowmode`
+- **GROUP (40):** `.groupinfo .admins .tagall .hidetag .promote .demote .kick .grouplink .antilink .welcome .antispam .antibadword .antiparentabuse .parentwarns .resetparentwarn .antifight .goodbye .setwelcome .setgoodbye .warn .warnings .resetwarn .groupstats .mute .unmute .setgname .setgdesc .resetlink .antitag .rules .setrules .poll .vote .addmember .setgicon .membercount .tagadmins .online .delmessage .slowmode`
 - **FUN (38):** `.truth .dare .compliment .pickup .wyr .nhie .ship .character .meme .pokemon .insult .flirt .shayari .advice .roast .praise .handsome .beautiful .smart .cool .cute .legendcheck .couple .checkme .tod .riddle .readmore .say .echo .husbu .dadjoke .pun .lovecheck .luck .mood .gamertag .caption .hashtag`
 - **GAMES (27):** `.rps .quiz .tictactoe .hangman .math .trivia .dice .coinflip .slots .casino .guessnumber .scramble .anagram .memory .minesweeper .connect4 .dino .snake .puzzle .reaction .typingtest .blackjack .roulette .lottery .wheel .higherlower .capitals`
 - **ANIMALS (16):** `.cat .dog .fox .panda .bird .koala .raccoon .kangaroo .whale .lion .tiger .elephant .monkey .rabbit .frog .penguin`
@@ -141,6 +141,12 @@ Type `.menu` to see everything in one straight list: the Naruto/Itachi anime leg
 - **OWNER (29):** `.antidelete .autostatus .autobio .alwaysonline .maintenance .setpp .block .unblock .joingroup .leavegroup .backup .mode .autoread .autotyping .anticall .restart .broadcast .settings .autoreply .premiumlist .addpremium .delpremium .ban .unban .blocklist .stats .setbotname .setprefix .gencode`
 
 Free users get 3 `.imagine` and 3 `.logo` per day; premium is unlimited. Premium-only commands are listed under PREMIUM above. Group admin commands require the bot to be a group admin, and only admins/the owner can use them. Three warnings (`.warn`) removes a member. With `.antiparentabuse on`, anyone who abuses another person's parents is warned automatically (message deleted when the bot is admin); 3 parent-abuse warnings removes the member. Check with `.parentwarns @user`, reset with `.resetparentwarn @user`.
+
+**Anti-fight:** `.antifight on/off/status` (alias `.anticalm`) is ON by default in groups. If members start insulting each other (insults from 2+ members within 2 minutes, or 4+ insult messages in 2 minutes), the bot tags them and asks them to calm down. If insults continue within 5 minutes, the group switches to admin-only messages for 5 minutes, then reopens automatically with an announcement (bot must be a group admin to mute; otherwise it asks for admin). Group admins and the owner are exempt.
+
+**Welcome/goodbye:** ON by default in groups. When a member joins, the bot welcomes them tagging @user with the group name and a rules hint; when a member leaves or is removed, the bot notifies the group tagging @user. Admins can turn them off separately with `.welcome off` / `.goodbye off` (back on with `.welcome on` / `.goodbye on`) and set custom texts with `.setwelcome <text>` / `.setgoodbye <text>` using `@user` and `@group` placeholders.
+
+**Who is online?** In a group, anyone can ask **"who dey online"** (also "who is online", "who's online", "who online" — no prefix needed) or use `.online` (aliases `.whoonline`, `.onlinemembers`, `.onlinecount`), and the bot replies with the members it currently knows are online, plus a separate typing list when someone is typing. This is based on WhatsApp presence updates the bot subscribes to for group members, so it is best-effort: only members whose WhatsApp shows presence can be listed, and if no presence has been seen yet the bot says so and asks you to try again shortly. Replies are rate-limited to once per group every 30 seconds, and the phrase follows the bot mode like a command (private mode = owner only, public mode = everyone).
 
 
 ## ⌨️ Presence: autotyping, always online & blue tick
@@ -172,11 +178,23 @@ Owner tools: `.gencode <days>` (36500 = lifetime), `.addpremium @user <days>`, `
 
 ## Safety design
 
-- Default **private mode**, rate-limit (1 command / 1.5s per person)
+- Default **private mode**, minimal anti-spam rate-limit (1 command / 500ms per person, owner exempt)
+- Clean replies: command outputs are sent as-is — no added header, footer, branding, signature or "please wait" processing messages around them (the menu banner/header and premium/order content are the reply itself)
 - No view-once bypass, no stalk/doxx, no fake-message commands, no bulk spam
 - The calculator uses a safe parser, no `eval()`
 - Session, `data/`, `pairing/sessions/` + `.env` are gitignored
 - Pairing server: rate limits, 10-minute unpaired expiry, `MAX_SESSIONS` cap, admin-token-only session list
+
+## ⚡ Speed tips
+
+Replies are sent immediately — no artificial typing delay, only a minimal 500ms anti-spam rate limit per sender (owner exempt). Group metadata, menu text, the menu banner and settings are cached in memory; presence/read-receipt updates and anti-delete media downloads run in the background and never block a reply; heavy image tools (`sharp`) load lazily only when used.
+
+For the fastest replies when hosting:
+
+- **Host close to your users** — a server/panel region near Nigeria (low latency) replies noticeably faster than a far-away free region.
+- **Give it enough RAM** — every paired session uses memory; a cramped 256MB panel with several sessions will lag and restart. Use a bigger plan as users grow and raise `MAX_SESSIONS` to match.
+- **Keep the pairing server awake** — use a host/plan that does not sleep or scale to zero; a sleeping server means slow first replies (or missed messages) while it wakes. On free panels that need manual renewal (e.g. every 4 days), renew before it expires.
+- **One session per process at scale** — for many users, run separate processes/containers per session (or shard sessions across servers) so one busy bot cannot slow down everyone else.
 
 ## Troubleshooting
 
