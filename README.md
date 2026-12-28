@@ -12,17 +12,17 @@ Original WhatsApp MD-style bot for **NBA JASPER TECH STORE** — `.menu` with ca
 
 **No Session ID. No zip. No stress.**
 
-1. **Open the pairing site:** [👉 Get pairing code](https://pair.example.com) *(owner: replace `https://pair.example.com` with your live pairing link / `PUBLIC_URL`)*
+1. **Pairing site launching soon** — until the live pairing link is published here, [👉 deploy your own below](#deploy-options) (Bot-Hosting free panel, Solare VPS, PC/Termux, or GitHub). *(Owner: once deployed, replace this line and the badge below with your live pairing link / `PUBLIC_URL`, and set `PAIRING_URL` in `docs/index.html`.)*
 2. **Sign in with GitHub**, then enter your WhatsApp number with country code.
 3. **Enter the pairing code** in WhatsApp → Settings → Linked devices → Link a device → **Link with phone number**. Done — your bot is online. Send `.menu` to see all commands.
 
 ### Deploy options
 
-[![Get pairing code](https://img.shields.io/badge/🔗_Get_pairing_code-Open_pairing_site-e8c476?style=for-the-badge)](https://pair.example.com)
+[![Pairing site launching soon](https://img.shields.io/badge/🔗_Pairing_site-Launching_soon_%E2%80%94_deploy_your_own_below-e8c476?style=for-the-badge)](#deploy-options)
 [![Deploy on Bot-Hosting](https://img.shields.io/badge/🚀_Deploy-Bot--Hosting_free_panel-2ea44f?style=for-the-badge)](https://bot-hosting.net/whatsapp-bot-hosting)
 [![GitHub repo](https://img.shields.io/badge/⭐_GitHub-NBAJASPER%2Fnba--jasper--bot-181717?style=for-the-badge&logo=github)](https://github.com/NBAJASPER/nba-jasper-bot)
 
-- **Pairing site (easiest for users):** owner deploys once, everybody pairs with GitHub + number + code. Setup below.
+- **Pairing site (easiest for users, launching soon):** owner deploys once, everybody pairs with GitHub + number + code. Setup below — until the live link is published above, use one of the deploy options here.
 - **Bot-Hosting free panel:** free Node.js deployment (256MB, renew every 4 days) — good for testing / a few users.
 - **Solare VPS:** a free/cheap VPS (for example Solare, paid with Sun from daily check-ins/redeem codes) fits many more paired users than a free panel. Install Node.js 18+, clone this repo, set env vars, run `npm install && npm run pair`, keep it awake with a process manager (for example `pm2`).
 - **PC / Termux / any VPS:** `git clone https://github.com/NBAJASPER/nba-jasper-bot.git && cd nba-jasper-bot && npm install && npm run pair` for the pairing site, or `npm start` for a single bot.
@@ -45,8 +45,8 @@ The site has a dashboard where each user sees their own paired sessions and can 
 ### Set up GitHub sign-in (owner, one time)
 
 1. On GitHub go to **Settings → Developer settings → OAuth Apps → New OAuth App**.
-2. **Application name:** NBA JASPER BOT · **Homepage URL:** your pairing site address, e.g. `https://pair.example.com`
-3. **Authorization callback URL:** `https://pair.example.com/auth/github/callback` (use your real domain; for local testing use `http://localhost:3000/auth/github/callback`).
+2. **Application name:** NBA JASPER BOT · **Homepage URL:** your live pairing site address (your `PUBLIC_URL`)
+3. **Authorization callback URL:** `https://your-domain/auth/github/callback` (replace `your-domain` with your real pairing domain; for local testing use `http://localhost:3000/auth/github/callback`).
 4. Register the app, copy the **Client ID**, then generate and copy a **Client secret**.
 5. Set these environment variables on the server (never commit them):
 
@@ -54,7 +54,7 @@ The site has a dashboard where each user sees their own paired sessions and can 
 GITHUB_CLIENT_ID=your-client-id
 GITHUB_CLIENT_SECRET=your-client-secret
 SESSION_SECRET=a-long-random-secret-you-make-up
-PUBLIC_URL=https://pair.example.com
+PUBLIC_URL=https://your-domain
 ```
 
 `PUBLIC_URL` must match the domain in the callback URL, with no trailing slash. If these are not set, the site shows a clear "GitHub sign-in is not set up yet" message and pairing stays closed. For owner local testing only, `ALLOW_GUEST_PAIRING=1` allows pairing without GitHub login — never enable it on a public server.
