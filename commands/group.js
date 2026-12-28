@@ -13,8 +13,8 @@ async function requireAdmin(ctx) {
   const m = await meta(ctx);
   const admins = adminsOf(m);
   const botId = ctx.sock.user?.id?.replace(/:\d+@/, '@');
-  if (!admins.includes(botId)) { await ctx.reply('⚠️ Make bot admin first before I fit do that.'); return null; }
-  if (!ctx.isOwner && !admins.includes(ctx.sender)) { await ctx.reply('⚠️ Na only group admin fit use this command.'); return null; }
+  if (!admins.includes(botId)) { await ctx.reply('⚠️ Make the bot an admin first before I can do that.'); return null; }
+  if (!ctx.isOwner && !admins.includes(ctx.sender)) { await ctx.reply('⚠️ Only a group admin can use this command.'); return null; }
   return m;
 }
 function targetOf(ctx) {
@@ -36,31 +36,31 @@ export default [
     const admins = adminsOf(m);
     return ctx.reply(`👑 *Group Admins*\n${admins.map((a) => `• @${numberOf(a)}`).join('\n')}`, { mentions: admins });
   }),
-  cmd('tagall', ['all', 'everyone'], 'Tag everybody (admin)', async (ctx) => {
+  cmd('tagall', ['all', 'everyone'], 'Tag everyone (admin)', async (ctx) => {
     const m = await requireAdmin(ctx); if (!m) return;
     const ids = m.participants.map((p) => p.id);
-    return ctx.reply(`📢 *${ctx.text || 'Attention everybody!'}*\n\n${ids.map((i) => `@${numberOf(i)}`).join(' ')}`, { mentions: ids });
+    return ctx.reply(`📢 *${ctx.text || 'Attention everyone!'}*\n\n${ids.map((i) => `@${numberOf(i)}`).join(' ')}`, { mentions: ids });
   }),
-  cmd('hidetag', ['htag', 'tag'], 'Hidden tag all (admin)', async (ctx) => {
+  cmd('hidetag', ['htag', 'tag'], 'Hidden tag for everyone (admin)', async (ctx) => {
     const m = await requireAdmin(ctx); if (!m) return;
     const ids = m.participants.map((p) => p.id);
     return ctx.reply(ctx.text || '📢', { mentions: ids });
   }),
-  cmd('promote', [], 'Make member admin (admin)', async (ctx) => {
+  cmd('promote', [], 'Make a member an admin (admin)', async (ctx) => {
     if (!(await requireAdmin(ctx))) return;
-    const t = targetOf(ctx); if (!t.length) return ctx.reply('Tag person: .promote @user');
+    const t = targetOf(ctx); if (!t.length) return ctx.reply('Tag a person: .promote @user');
     await ctx.sock.groupParticipantsUpdate(ctx.jid, t, 'promote');
     return ctx.reply(`✅ Promoted: ${t.map((i) => '@' + numberOf(i)).join(' ')}`, { mentions: t });
   }),
-  cmd('demote', [], 'Remove admin (admin)', async (ctx) => {
+  cmd('demote', [], 'Remove admin rights (admin)', async (ctx) => {
     if (!(await requireAdmin(ctx))) return;
-    const t = targetOf(ctx); if (!t.length) return ctx.reply('Tag person: .demote @user');
+    const t = targetOf(ctx); if (!t.length) return ctx.reply('Tag a person: .demote @user');
     await ctx.sock.groupParticipantsUpdate(ctx.jid, t, 'demote');
     return ctx.reply(`✅ Demoted: ${t.map((i) => '@' + numberOf(i)).join(' ')}`, { mentions: t });
   }),
-  cmd('kick', ['remove'], 'Remove member (admin)', async (ctx) => {
+  cmd('kick', ['remove'], 'Remove a member (admin)', async (ctx) => {
     if (!(await requireAdmin(ctx))) return;
-    const t = targetOf(ctx); if (!t.length) return ctx.reply('Tag person: .kick @user');
+    const t = targetOf(ctx); if (!t.length) return ctx.reply('Tag a person: .kick @user');
     await ctx.sock.groupParticipantsUpdate(ctx.jid, t, 'remove');
     return ctx.reply(`✅ Removed: ${t.map((i) => '@' + numberOf(i)).join(' ')}`, { mentions: t });
   }),
@@ -74,9 +74,9 @@ export default [
     const g = groupSettings(ctx.jid);
     const v = (ctx.args[0] || '').toLowerCase();
     if (v === 'on') g.antilink = true; else if (v === 'off') g.antilink = false;
-    else return ctx.reply(`🔗 Antilink na *${g.antilink ? 'ON' : 'OFF'}*. Use .antilink on/off`);
+    else return ctx.reply(`🔗 Antilink is *${g.antilink ? 'ON' : 'OFF'}*. Use .antilink on/off`);
     saveSettings();
-    return ctx.reply(`🔗 Antilink don turn *${g.antilink ? 'ON' : 'OFF'}*.`);
+    return ctx.reply(`🔗 Antilink is now *${g.antilink ? 'ON' : 'OFF'}*.`);
   }),
   cmd('welcome', [], 'Welcome message on/off (admin)', async (ctx) => {
     if (!(await requireAdmin(ctx))) return;
@@ -84,8 +84,8 @@ export default [
     const v = (ctx.args[0] || '').toLowerCase();
     if (v === 'on') { g.welcome = true; g.goodbye = true; }
     else if (v === 'off') { g.welcome = false; g.goodbye = false; }
-    else return ctx.reply(`👋 Welcome na *${g.welcome ? 'ON' : 'OFF'}*. Use .welcome on/off`);
+    else return ctx.reply(`👋 Welcome is *${g.welcome ? 'ON' : 'OFF'}*. Use .welcome on/off`);
     saveSettings();
-    return ctx.reply(`👋 Welcome/goodbye don turn *${g.welcome ? 'ON' : 'OFF'}*.`);
+    return ctx.reply(`👋 Welcome/goodbye is now *${g.welcome ? 'ON' : 'OFF'}*.`);
   }),
 ];

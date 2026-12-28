@@ -44,7 +44,7 @@ ${lines.join('\n')}
 ╚═══════════════╝
 
 💬 *Reply with number 1-${categories.length} to open category*
-Or type command direct, e.g. ${p}store · ${p}ping · ${p}data
+Or type a command directly, e.g. ${p}store · ${p}ping · ${p}data
 
 > ${config.store.name} 🤖`;
 }
