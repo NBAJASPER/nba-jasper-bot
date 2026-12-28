@@ -1,13 +1,16 @@
 import { config } from '../config.js';
-import { formatUptime } from '../lib/utils.js';
+import { loadSettings } from '../lib/settings.js';
 import general from './general.js';
 import store from './store.js';
+import order from './order.js';
 import group from './group.js';
 import fun from './fun.js';
+import economy from './economy.js';
 import tools from './tools.js';
 import owner from './owner.js';
+import premium from './premium.js';
 
-export const allCommands = [...general, ...store, ...group, ...fun, ...tools, ...owner];
+export const allCommands = [...general, ...store, ...order, ...group, ...fun, ...economy, ...tools, ...premium, ...owner];
 
 export const registry = new Map();
 for (const c of allCommands) {
@@ -19,43 +22,45 @@ export const categories = [...new Set(allCommands.map((c) => c.category))];
 
 const categoryEmoji = {
   GENERAL: '📜', STORE: '🎮', GROUP: '👥', FUN: '🎯', GAMES: '🕹️',
-  ANIMALS: '🐾', ANIME: '🌸', ECONOMY: '💰', TOOLS: '🛠️', AI: '🤖', MEDIA: '📥', OWNER: '👑',
+  ANIMALS: '🐾', ANIME: '🌸', ECONOMY: '💰', TOOLS: '🛠️', AI: '🤖', MEDIA: '📥', PREMIUM: '👑', OWNER: '🔐',
 };
 
-export function menuText(startedAt, mode) {
-  const p = config.prefix;
-  const lines = categories.map((cat, i) => {
-    const count = allCommands.filter((c) => c.category === cat).length;
-    return `║ *${i + 1}* ➣ ${categoryEmoji[cat] || '•'} ${cat} (${count})`;
-  });
+export const botName = () => loadSettings().botName || config.botName;
+export const prefix = () => loadSettings().prefix || config.prefix;
+
+// Short header used as the banner image caption (WhatsApp captions are
+// limited to about 1024 characters, so the full command list follows
+// as its own text message).
+export function menuHeaderText(mode) {
   return `╔════════◇◆◇═══════╗
-├ *🎮🔥 ${config.botName} 🔥🎮*
+├ *🎮🔥 ${botName()} 🔥🎮*
 ├▢ 👑 Owner: *${config.ownerName}*
-├▢ ⏱️ Uptime: *${formatUptime(Date.now() - startedAt)}*
 ├▢ 🔖 Mode: *${mode}*
-├▢ 📚 Commands: *${allCommands.length}*
 ├▢ 🌐 Store: ${config.store.website}
 ╚════════◇◆◇═══════╝
 
-╔═══════════════╗
-  📜 *MENU LIST*
-╠───────────────╣
-${lines.join('\n')}
-╚═══════════════╝
-
-💬 *Reply with number 1-${categories.length} to open category*
-Or type a command directly, e.g. ${p}store · ${p}ping · ${p}data
+📜 *MENU*
+Every command is listed below — just type the command you want.
 
 > ${config.store.name} 🤖`;
 }
 
-export function categoryText(index) {
-  const cat = categories[index];
-  if (!cat) return null;
-  const p = config.prefix;
-  const items = allCommands
-    .filter((c) => c.category === cat)
-    .map((c) => `│  • ${p}${c.name}${c.aliases?.length ? ` (${c.aliases.map((a) => p + a).join(', ')})` : ''} — ${c.desc}`)
-    .join('\n');
-  return `╭─〔 ${categoryEmoji[cat] || ''} *${cat}* 〕\n${items}\n╰━━━━━━━━━━━━\nType ${p}menu to go back.`;
+// Full menu: every category and every command in one straight list.
+// No numbering and no reply-with-a-number step.
+export function menuText(startedAt, mode) {
+  const p = prefix();
+  const sections = categories.map((cat) => {
+    const items = allCommands
+      .filter((c) => c.category === cat)
+      .map((c) => `│  • ${p}${c.name}${c.aliases?.length ? ` (${c.aliases.map((a) => p + a).join(', ')})` : ''} — ${c.desc}`)
+      .join('\n');
+    return `╭─〔 ${categoryEmoji[cat] || ''} *${cat}* 〕\n${items}\n╰━━━━━━━━━━━━`;
+  });
+  return `${menuHeaderText(mode)}
+
+${sections.join('\n\n')}
+
+💬 Type any command directly, e.g. ${p}store · ${p}order · ${p}ping
+
+> ${config.store.name} 🤖`;
 }
