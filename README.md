@@ -1,18 +1,46 @@
 # 🎮 NBA JASPER BOT
 
+![NBA JASPER BOT](assets/menu-banner.webp)
+
+**v2.0.0 — Outstanding Edition** 🔥 139 commands · banner menu · guided store orders · group protection · economy & levels · maker tools · AI images · easy pairing server
+
 Original WhatsApp MD-style bot for **NBA JASPER TECH STORE** — `.menu` with categories, store prices, group tools, games, fun, tools and owner controls.
 
 **Owner:** NBAJASPER · **Store:** https://nba-jasper-tech-store.neocities.org/ · **TikTok:** @nba_jasper
 
-## 🚀 Deploy your own bot online (free)
+## 🚀 Easiest way: pairing site (enter number → get code → bot online)
 
-Anyone can deploy their own copy:
+No Session ID, no zip, no setup for users. The owner deploys the pairing server once and shares the link:
+
+1. User opens the pairing page and enters their WhatsApp number with country code.
+2. The page shows an 8-character pairing code.
+3. User enters it in WhatsApp → Settings → Linked devices → Link a device → **Link with phone number**.
+4. Done — the bot stays online on the server. Send `.menu` in WhatsApp and it replies immediately.
+
+### Run the pairing server (owner)
+
+```bash
+npm install
+npm run pair        # uses PORT env, default 3000
+```
+
+Environment variables: `PORT`, `MAX_SESSIONS` (default 20), `ADMIN_TOKEN` (secret, for listing/removing sessions).
+
+Deploy it once on a panel/VPS that stays online (for example a free [Bot-Hosting](https://bot-hosting.net/whatsapp-bot-hosting) Node deployment, renewing the free plan every 4 days), share the link, and users just pair. Paired sessions are stored in `pairing/sessions/<number>/` (gitignored) and auto-resume when the server restarts. Each paired user owns their instance (private mode by default, they are the owner of their bot).
+
+**Resources:** every online session uses RAM. A free 256MB panel only fits a few users — use a bigger server for many users and raise `MAX_SESSIONS`.
+
+**Security:** the pairing server operator hosts everyone's sessions, so only pair on a pairing site you trust, and only share your pairing link with people who trust you. Admin endpoints (`GET /admin/sessions`, `DELETE /admin/sessions/:number`) need the `x-admin-token` header; numbers are never listed publicly.
+
+## 🚀 Deploy your own single bot (free)
+
+Anyone can also deploy their own copy:
 
 1. **Fork / download this repo:** https://github.com/NBAJASPER/nba-jasper-bot
 2. **Free panel:** create a free Node.js deployment on [Bot-Hosting](https://bot-hosting.net/whatsapp-bot-hosting) (256MB free, renew every 4 days), upload this code or connect GitHub, set environment variables `OWNER_NUMBER`, `PAIRING_NUMBER` (your spare number, country code, digits only), `MODE=private`, then start. The pairing code will appear in the console — enter it in WhatsApp → Linked devices → Link with phone number.
 3. **Your PC / Termux / VPS:** follow Setup below (`npm install && npm start`).
 
-Do not pair your number on any third-party "free bot" pairing website. Deploy your own copy from this repo instead.
+Do not pair your number on any third-party "free bot" pairing website you do not trust. Use your own pairing server or deploy your own copy from this repo instead.
 
 ## ⚠️ IMPORTANT WARNING — READ FIRST
 
@@ -92,28 +120,47 @@ pm2 save
 
 Store prices and accounts are in `config.js` + `lib/store.js` — edit there when prices change.
 
-## Commands
+## Commands (139)
 
-Type `.menu`, then reply with a number to open a category.
+Type `.menu` (banner image menu, reply with a number to open a category) or `.menu2` for text only.
 
-- **GENERAL:** `.menu .ping .uptime .alive .owner .joke .fact .quote .8ball .weather .jid .pair .script`
-- **STORE:** `.store .sensitivity .rank .diamonds .data .gear .website .pay`
-- **GROUP:** `.groupinfo .admins .tagall .hidetag .promote .demote .kick .grouplink .antilink .welcome`
-- **FUN/GAMES:** `.truth .dare .compliment .pickup .rps .quiz .ttt`
+- **GENERAL:** `.menu .menu2 .ping .uptime .alive .owner .joke .fact .quote .8ball .weather .jid .pair .script .version .mypremium`
+- **STORE:** `.store .order .cancelorder .myorder .sensitivity .rank .diamonds .data .gear .website .pay` — `.order` is a guided order flow with price calculation and payment account. Store keyword auto-reply (`.autoreply on/off`, auto-on in public mode) answers hi/price/data/diamond/rank/account messages.
+- **GROUP:** `.groupinfo .admins .tagall .hidetag .promote .demote .kick .grouplink .resetlink .antilink .antispam .antibadword .welcome .goodbye .setwelcome .setgoodbye .warn .warnings .resetwarn .groupstats .mute .unmute .setgname .setgdesc`
+- **FUN:** `.truth .dare .compliment .pickup .wyr .nhie .ship .character .meme .pokemon`
+- **GAMES:** `.rps .quiz .ttt .hangman .math`
 - **ANIMALS/ANIME:** `.cat .dog .waifu .neko`
-- **ECONOMY:** `.balance .daily`
-- **TOOLS:** `.qr .calc .translate` (+ `.sticker .toimg .tts` stubs that explain what to install)
-- **AI/MEDIA:** `.ai` (needs an API key), `.imagine .play .tiktok` stubs (no downloader, on purpose)
-- **OWNER:** `.mode .autoread .autotyping .anticall .settings .restart .broadcast` (disabled)
+- **ECONOMY:** `.balance .daily .work .shop .buy .inventory .transfer .leaderboard .profile` (XP and levels on every command)
+- **TOOLS:** `.qr .calc .translate .sticker .toimg .attp .ttp .logo .fancy .reverse .emojimix .tts .lyrics .define .crypto .password .uuid .base64 .unbase64 .shorten`
+- **AI:** `.ai` (needs an OpenAI API key), `.imagine` (free AI image, premium)
+- **MEDIA:** `.play .tiktok` — info only, no piracy downloaders on purpose
+- **PREMIUM:** `.premium .buypremium .redeem .removebg .toanime .ocr .aipro .setreply .listreply .delreply .schedule .custommenu .save .saved .delsaved .ffcoach .pricealert .premiumsticker .voice .translatevoice`
+- **OWNER:** `.mode .autoread .autotyping .anticall .autoreply .settings .restart .broadcast` (disabled, anti-spam) `.gencode .premiumlist .addpremium .delpremium .ban .unban .blocklist .stats .setbotname .setprefix`
 
-Group admin commands require the bot to be a group admin, and only admins/the owner can use them.
+Free users get 3 `.imagine` and 3 `.logo` per day; premium is unlimited. Premium-only commands are listed under PREMIUM above. Group admin commands require the bot to be a group admin, and only admins/the owner can use them. Three warnings (`.warn`) removes a member.
+
+
+## 👑 Premium
+
+Premium unlocks outstanding features: unlimited AI images and HD logos, background remover, anime style, OCR, Pro AI, Free Fire coach plans, business keyword auto-replies, scheduled messages, custom menu, saved vault, price alerts, premium stickers and multi-voice TTS.
+
+**Pricing:** ₦1,000 / 30 days · ₦2,500 / 90 days · ₦7,500 lifetime.
+
+**How to buy:**
+1. Pay to **OPay 9150984798 (Mubarak Ibrahim)**.
+2. Send the payment screenshot to the owner on WhatsApp **0901 080 9436**.
+3. The owner sends you a one-time activation code (generated with `.gencode 30`).
+4. Activate in the bot with `.redeem NBA-XXXX-XXXX`. Done — premium starts immediately.
+
+Owner tools: `.gencode <days>` (36500 = lifetime), `.addpremium @user <days>`, `.delpremium @user`, `.premiumlist`. Premium expiry is stored in the data file. Background removal uses remove.bg if `REMOVE_BG_API_KEY` is set in `.env`; OCR uses OCR.space (free key works, or set `OCR_SPACE_API_KEY`).
 
 ## Safety design
 
 - Default **private mode**, rate-limit (1 command / 1.5s per person)
 - No view-once bypass, no stalk/doxx, no fake-message commands, no bulk spam
 - The calculator uses a safe parser, no `eval()`
-- Session + `.env` are gitignored
+- Session, `data/`, `pairing/sessions/` + `.env` are gitignored
+- Pairing server: rate limits, 10-minute unpaired expiry, `MAX_SESSIONS` cap, admin-token-only session list
 
 ## Troubleshooting
 
@@ -124,3 +171,23 @@ Group admin commands require the bot to be a group admin, and only admins/the ow
 
 ---
 Built for NBA JASPER TECH STORE · https://nba-jasper-tech-store.neocities.org/ · TikTok @nba_jasper
+
+## Changelog
+
+### v2.1.0 — Premium Edition
+- Premium system: OPay payment (₦1,000/30d, ₦2,500/90d, ₦7,500 lifetime), one-time activation codes (`.gencode` / `.redeem`), free daily limits for `.imagine`/`.logo`, premium unlimited
+- Premium features: removebg, toanime, ocr, aipro, ffcoach, custom keyword auto-replies, scheduled messages, custom menu, saved vault, price alerts, premium stickers, multi-voice TTS
+
+### v2.0.0 — Outstanding Edition
+- Anime legends banner menu (`.menu` image + `.menu2` text)
+- Easy pairing server (`npm run pair`): enter number → pairing code → bot online 24/7, multi-tenant, auto-resume on restart, no Session ID for users
+- Guided store order flow (`.order`) with rank/data price calculation
+- Store keyword auto-reply, group protection (antispam, antibadword, warnings, custom welcome/goodbye, mute, group settings)
+- Economy+ (shop, inventory, work, transfer, leaderboard) and XP/levels/profile
+- Real maker tools with sharp (sticker, toimg, attp/ttp, logo), fancy text, TTS, lyrics, dictionary, crypto, password/UUID/base64/shorten
+- Free AI images (`.imagine`), more games/fun (hangman, math, wyr, nhie, ship, meme, pokemon)
+- Premium system, bot ban list, stats, setbotname/setprefix
+- Shared handler for single-bot and pairing-server modes; optional `SESSION_ID` restore for single-bot deploys
+
+### v1.0.0
+- First release: 60 commands, 12 categories, store commands, private mode default.

@@ -7,37 +7,36 @@ import makeWASocket, {
 } from '@whiskeysockets/baileys';
 import pino from 'pino';
 import qrcode from 'qrcode-terminal';
-import { config, ownerJid } from './config.js';
-import { registry, menuText, categoryText, categories } from './commands/index.js';
-import { loadSettings, groupSettings } from './lib/settings.js';
-import { sleep, numberOf } from './lib/utils.js';
+import fs from 'node:fs';
+import path from 'node:path';
+import { config } from './config.js';
+import { loadSettings, saveSettings } from './lib/settings.js';
+import { createHandler } from './lib/handler.js';
+import { botName, prefix } from './commands/index.js';
 
 const startedAt = Date.now();
 const settings = loadSettings();
 const logger = pino({ level: 'silent' });
-
-// anti-spam: one command per sender every 1.5s
-const lastCommandAt = new Map();
-// reply-with-number menu state: sender -> expiry time
-const pendingMenu = new Map();
-// ids of messages the bot sent, so it does not reply to itself
-const sentIds = new Set();
-
 const mode = () => settings.mode || config.mode;
 
-function extractText(msg) {
-  const m = msg.message;
-  if (!m) return '';
-  return (
-    m.conversation ||
-    m.extendedTextMessage?.text ||
-    m.imageMessage?.caption ||
-    m.videoMessage?.caption ||
-    ''
-  ).trim();
+function restoreSessionFromEnv() {
+  const sessionId = process.env.SESSION_ID;
+  if (!sessionId) return;
+  const credsPath = path.join(process.cwd(), 'session', 'creds.json');
+  if (fs.existsSync(credsPath)) return;
+  try {
+    const raw = Buffer.from(sessionId.trim(), 'base64').toString('utf8');
+    JSON.parse(raw); // validate
+    fs.mkdirSync(path.dirname(credsPath), { recursive: true });
+    fs.writeFileSync(credsPath, raw);
+    console.log('🔐 Session restored from SESSION_ID.');
+  } catch {
+    console.error('⚠️ SESSION_ID is not valid base64 creds JSON. Ignoring it; pair again to get a fresh one.');
+  }
 }
 
 async function startBot() {
+  restoreSessionFromEnv();
   const { state, saveCreds } = await useMultiFileAuthState('./session');
   let version;
   try {
@@ -76,7 +75,7 @@ async function startBot() {
       qrcode.generate(qr, { small: true });
     }
     if (connection === 'open') {
-      console.log(`✅ ${config.botName} connected. Mode: ${mode()} · Prefix: ${config.prefix}`);
+      console.log(`✅ ${botName()} connected. Mode: ${mode()} · Prefix: ${prefix()}`);
     }
     if (connection === 'close') {
       const code = lastDisconnect?.error?.output?.statusCode;
@@ -89,140 +88,18 @@ async function startBot() {
     }
   });
 
-  // anticall
-  sock.ev.on('call', async (calls) => {
-    if (!settings.anticall) return;
-    for (const call of calls) {
-      if (call.status === 'offer') {
-        try { await sock.rejectCall(call.id, call.from); } catch { /* ignore */ }
-      }
-    }
+  const handler = createHandler({
+    ownerNumber: config.ownerNumber,
+    settings,
+    save: saveSettings,
+    startedAt,
   });
-
-  // welcome / goodbye
-  sock.ev.on('group-participants.update', async ({ id, participants, action }) => {
-    const g = groupSettings(id);
-    try {
-      if (action === 'add' && g.welcome) {
-        for (const p of participants) {
-          await sock.sendMessage(id, {
-            text: `👋 Welcome @${numberOf(p)}! Read group rules, no spam, enjoy 🎮\nType ${config.prefix}menu to see bot commands.`,
-            mentions: [p],
-          });
-        }
-      }
-      if (action === 'remove' && g.goodbye) {
-        for (const p of participants) {
-          await sock.sendMessage(id, { text: `👋 @${numberOf(p)} has left. Goodbye!`, mentions: [p] });
-        }
-      }
-    } catch { /* ignore */ }
-  });
-
-  sock.ev.on('messages.upsert', async ({ messages, type }) => {
-    if (type !== 'notify') return;
-    for (const msg of messages) {
-      try {
-        await handleMessage(sock, msg);
-      } catch (e) {
-        console.error('Handler error:', e.message);
-      }
-    }
-  });
+  handler.attach(sock);
 
   return sock;
 }
 
-async function handleMessage(sock, msg) {
-  const jid = msg.key.remoteJid;
-  if (!jid || jid === 'status@broadcast') return;
-  if (sentIds.has(msg.key.id)) return;
-
-  const isGroup = jid.endsWith('@g.us');
-  const sender = isGroup ? msg.key.participant : jid;
-  if (!sender) return;
-  const fromMe = Boolean(msg.key.fromMe);
-  const isOwner = sender === ownerJid() || (fromMe && numberOf(sock.user?.id || '') === config.ownerNumber);
-  const text = extractText(msg);
-  if (!text) return;
-
-  if (settings.autoread && !fromMe) {
-    try { await sock.readMessages([msg.key]); } catch { /* ignore */ }
-  }
-
-  // antilink (group, non-admin senders)
-  if (isGroup && !fromMe && groupSettings(jid).antilink && /https?:\/\/|chat\.whatsapp\.com/i.test(text)) {
-    try {
-      const meta = await sock.groupMetadata(jid);
-      const admins = meta.participants.filter((p) => p.admin).map((p) => p.id);
-      const botId = sock.user?.id?.replace(/:\d+@/, '@');
-      if (admins.includes(botId) && !admins.includes(sender) && !isOwner) {
-        await sock.sendMessage(jid, { delete: msg.key });
-        await sock.sendMessage(jid, { text: `⚠️ @${numberOf(sender)} links are not allowed in this group.`, mentions: [sender] });
-        return;
-      }
-    } catch { /* ignore */ }
-  }
-
-  const reply = async (content, opts = {}) => {
-    if (settings.autotyping) {
-      try { await sock.sendPresenceUpdate('composing', jid); await sleep(600); } catch { /* ignore */ }
-    }
-    const sent = await sock.sendMessage(jid, { text: content, ...opts }, { quoted: msg });
-    if (sent?.key?.id) sentIds.add(sent.key.id);
-    return sent;
-  };
-
-  const ctx = {
-    sock, msg, jid, sender, isGroup, isOwner, fromMe, settings, startedAt, reply,
-    args: [], text: '', command: '',
-    showMenu: async () => { pendingMenu.set(sender, Date.now() + 120000); return reply(menuText(startedAt, mode())); },
-    showCategory: async (i) => {
-      const out = categoryText(i);
-      return out ? reply(out) : reply(`Pick number 1-${categories.length}.`);
-    },
-  };
-
-  // mode gate
-  const m = mode();
-  if (m === 'self' && !fromMe) return;
-  if (m === 'private' && !isOwner) return;
-  if (fromMe && m === 'public' && !isOwner) return; // in public mode, if the bot number is not the owner, ignore its own messages
-
-  // reply-with-number after .menu
-  if (/^\d{1,2}$/.test(text) && (pendingMenu.get(sender) || 0) > Date.now()) {
-    pendingMenu.delete(sender);
-    await ctx.showCategory(parseInt(text, 10) - 1);
-    return;
-  }
-
-  if (!text.startsWith(config.prefix)) return;
-
-  // rate limit
-  const now = Date.now();
-  if (now - (lastCommandAt.get(sender) || 0) < 1500) return;
-  lastCommandAt.set(sender, now);
-
-  const body = text.slice(config.prefix.length).trim();
-  const [rawCommand, ...args] = body.split(/\s+/);
-  const commandName = (rawCommand || '').toLowerCase();
-  const command = registry.get(commandName);
-  if (!command) {
-    if (isOwner) await reply(`❓ Unknown command: ${config.prefix}${commandName}\nType ${config.prefix}menu.`);
-    return;
-  }
-
-  ctx.args = args;
-  ctx.text = args.join(' ');
-  ctx.command = commandName;
-
-  if (command.ownerOnly && !isOwner) return reply('👑 Only the owner can use this command.');
-  if (command.groupOnly && !isGroup) return reply('👥 This command is for groups only.');
-
-  await command.run(ctx);
-}
-
-console.log(`🤖 Starting ${config.botName}...`);
+console.log(`🤖 Starting ${botName()} v2.1.0...`);
 startBot().catch((e) => {
   console.error('Bot failed to start:', e);
   process.exit(1);

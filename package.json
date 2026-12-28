@@ -1,1 +1,26 @@
-{"dependencies":{"@whiskeysockets/baileys":"^6.7.18","dotenv":"^16.4.5","pino":"^9.5.0","qrcode":"^1.5.4","qrcode-terminal":"^0.12.0"},"description":"NBA JASPER BOT - original WhatsApp MD-style bot for NBA JASPER TECH STORE","engines":{"node":">=18"},"license":"MIT","main":"index.js","name":"nba-jasper-bot","scripts":{"check":"node --check index.js && node --check config.js","dev":"node --watch index.js","start":"node index.js"},"type":"module","version":"1.0.0"}
+{
+  "dependencies": {
+    "@whiskeysockets/baileys": "^6.7.18",
+    "dotenv": "^16.4.5",
+    "pino": "^9.5.0",
+    "qrcode": "^1.5.4",
+    "qrcode-terminal": "^0.12.0",
+    "sharp": "^0.33.5",
+    "express": "^4.21.2"
+  },
+  "description": "NBA JASPER BOT v2 - WhatsApp MD-style bot with store orders, group protection, economy, maker tools and easy pairing server",
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT",
+  "main": "index.js",
+  "name": "nba-jasper-bot",
+  "scripts": {
+    "check": "for f in index.js config.js commands/*.js lib/*.js pairing/server.js; do node --check $f || exit 1; done; echo All files OK",
+    "dev": "node --watch index.js",
+    "start": "node index.js",
+    "pair": "node pairing/server.js"
+  },
+  "type": "module",
+  "version": "2.1.0"
+}
