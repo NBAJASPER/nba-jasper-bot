@@ -10,14 +10,34 @@ import qrcode from 'qrcode-terminal';
 import fs from 'node:fs';
 import path from 'node:path';
 import { config } from './config.js';
-import { loadSettings, saveSettings } from './lib/settings.js';
+import { loadSettings, saveSettings, flushSettingsSync } from './lib/settings.js';
 import { createHandler } from './lib/handler.js';
 import { botName, prefix } from './commands/index.js';
+import {
+  createReconnect, disconnectCode, isFatalDisconnect, fatalReason,
+  installProcessGuards,
+} from './lib/reconnect.js';
 
 const startedAt = Date.now();
 const settings = loadSettings();
 const logger = pino({ level: 'silent' });
 const mode = () => settings.mode || config.mode;
+
+// One handler for the life of the process; each new socket attaches to it
+// and the previous socket is fully detached, so reconnects never double
+// listeners, intervals or scheduled-message sends.
+const handler = createHandler({
+  ownerNumber: config.ownerNumber,
+  settings,
+  save: saveSettings,
+  startedAt,
+});
+
+let sock = null;
+let detachHandler = null;
+let shuttingDown = false;
+let lastOpenAt = 0;
+let lastEventAt = Date.now();
 
 function restoreSessionFromEnv() {
   const sessionId = process.env.SESSION_ID;
@@ -35,8 +55,28 @@ function restoreSessionFromEnv() {
   }
 }
 
+function closeCurrentSocket() {
+  try { detachHandler?.(); } catch { /* ignore */ }
+  detachHandler = null;
+  if (sock) {
+    try { sock.ev.removeAllListeners?.(); } catch { /* ignore */ }
+    try { sock.end(undefined); } catch { /* ignore */ }
+    try { sock.ws?.close?.(); } catch { /* ignore */ }
+    sock = null;
+  }
+}
+
+const reconnect = createReconnect({
+  label: botName(),
+  connect: () => startBot(),
+});
+
 async function startBot() {
+  if (shuttingDown) return null;
+  closeCurrentSocket(); // never two live sockets for one session
   restoreSessionFromEnv();
+  // Session credentials persist on disk in ./session, so a restart or
+  // reconnect resumes the same paired device without a new code.
   const { state, saveCreds } = await useMultiFileAuthState('./session');
   let version;
   try {
@@ -45,62 +85,121 @@ async function startBot() {
     version = undefined;
   }
 
-  const sock = makeWASocket({
+  const current = makeWASocket({
     version,
     auth: state,
     logger,
     browser: Browsers.ubuntu('Chrome'),
     markOnlineOnConnect: false,
+    // Long-life socket options: protocol keep-alive ping, bounded
+    // connect/query timeouts, no full-history sync (saves RAM/disk).
+    keepAliveIntervalMs: 30000,
+    connectTimeoutMs: 60000,
+    defaultQueryTimeoutMs: 60000,
+    retryRequestDelayMs: 1000,
+    maxMsgRetryCount: 5,
+    syncFullHistory: false,
+    generateHighQualityLinkPreview: false,
   });
+  sock = current;
+  lastEventAt = Date.now();
 
   // pairing-code login (if PAIRING_NUMBER set and never registered)
-  if (config.pairingNumber && !sock.authState.creds.registered) {
+  if (config.pairingNumber && !current.authState.creds.registered) {
     setTimeout(async () => {
+      if (sock !== current || shuttingDown) return;
       try {
-        const code = await sock.requestPairingCode(config.pairingNumber);
+        const code = await current.requestPairingCode(config.pairingNumber);
         console.log(`\n🔗 Pairing code for ${config.pairingNumber}: ${code}`);
         console.log('Enter it in WhatsApp → Linked devices → Link a device → Link with phone number.\n');
       } catch (e) {
         console.error('Pairing code failed, use QR instead:', e.message);
       }
-    }, 3000);
+    }, 3000).unref?.();
   }
 
-  sock.ev.on('creds.update', saveCreds);
+  current.ev.on('creds.update', saveCreds);
+  current.ev.on('messages.upsert', () => { lastEventAt = Date.now(); });
 
-  sock.ev.on('connection.update', (update) => {
+  current.ev.on('connection.update', (update) => {
+    if (sock !== current) return; // stale socket from before a reconnect
+    lastEventAt = Date.now();
     const { connection, lastDisconnect, qr } = update;
     if (qr && !config.pairingNumber) {
       console.log('\n📷 Scan this QR with WhatsApp → Linked devices → Link a device:\n');
       qrcode.generate(qr, { small: true });
     }
     if (connection === 'open') {
+      lastOpenAt = Date.now();
+      reconnect.reset(); // healthy again: next drop starts at base delay
       console.log(`✅ ${botName()} connected. Mode: ${mode()} · Prefix: ${prefix()}`);
     }
     if (connection === 'close') {
-      const code = lastDisconnect?.error?.output?.statusCode;
-      if (code === DisconnectReason.loggedOut) {
-        console.log('🚪 Logged out. Delete ./session folder, then start again to pair fresh.');
+      const code = disconnectCode(lastDisconnect);
+      closeCurrentSocket();
+      if (shuttingDown) return;
+      if (isFatalDisconnect(code)) {
+        console.log(`🚪 ${botName()} disconnected: ${fatalReason(code)}. Not reconnecting.`);
+        if (code === DisconnectReason.loggedOut) {
+          console.log('Delete the ./session folder, then start again to pair fresh.');
+        }
+        flushSettingsSync();
         process.exit(0);
       }
-      console.log('🔌 Connection closed, reconnecting in 5s...');
-      setTimeout(startBot, 5000);
+      reconnect.schedule(); // exponential backoff + jitter, capped at 60s
     }
   });
 
-  const handler = createHandler({
-    ownerNumber: config.ownerNumber,
-    settings,
-    save: saveSettings,
-    startedAt,
-  });
-  handler.attach(sock);
-
-  return sock;
+  detachHandler = handler.attach(current);
+  return current;
 }
 
-console.log(`🤖 Starting ${botName()} v2.1.0...`);
+// Watchdog: if the socket claims to be open but nothing has happened for
+// a long time and it is no longer actually connected, force a reconnect.
+// (Quiet chats are normal, so this only acts on a dead socket state.)
+const WATCHDOG_MS = 60000;
+const STALE_MS = 10 * 60 * 1000;
+const watchdog = setInterval(() => {
+  if (shuttingDown || reconnect.pending) return;
+  const wsState = sock?.ws?.readyState; // 1 = OPEN
+  const stale = Date.now() - lastEventAt > STALE_MS;
+  if (sock && wsState !== undefined && wsState !== 1 && stale) {
+    console.log('🐕 Watchdog: socket is stale/dead, reconnecting...');
+    closeCurrentSocket();
+    reconnect.schedule();
+  } else if (!sock && !reconnect.pending && lastOpenAt) {
+    reconnect.schedule();
+  }
+}, WATCHDOG_MS);
+watchdog.unref?.();
+
+function shutdown(signal) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  console.log(`🛑 ${signal}: saving state and shutting down...`);
+  reconnect.stop();
+  clearInterval(watchdog);
+  flushSettingsSync();
+  closeCurrentSocket();
+  setTimeout(() => process.exit(0), 500).unref?.();
+}
+process.on('SIGINT', () => shutdown('SIGINT'));
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+
+// A stray error in one command must not kill the bot. Uncaught exceptions
+// leave unknown state, so save settings and exit non-zero — pm2/systemd
+// (restart: always) brings back a clean process that resumes the session.
+installProcessGuards({
+  label: botName(),
+  onFatal: () => {
+    flushSettingsSync();
+    closeCurrentSocket();
+    setTimeout(() => process.exit(1), 500).unref?.();
+  },
+});
+
+console.log(`🤖 Starting ${botName()}...`);
 startBot().catch((e) => {
-  console.error('Bot failed to start:', e);
-  process.exit(1);
+  console.error('Bot failed to start, will retry:', e?.message || e);
+  reconnect.schedule();
 });

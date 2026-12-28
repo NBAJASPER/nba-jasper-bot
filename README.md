@@ -144,9 +144,40 @@ Upload the zip, set the start command to `npm start`, Node 18+. Add the `.env` v
 
 ```bash
 npm install -g pm2
-pm2 start index.js --name nba-jasper-bot
+pm2 start ecosystem.config.cjs --only nba-jasper-bot     # single bot
+pm2 start ecosystem.config.cjs --only nba-jasper-pairing # pairing server
 pm2 save
+pm2 startup   # restart automatically after a server reboot
 ```
+
+## 🔋 How long does the bot last? Auto-reconnect & staying online
+
+The bot is built to stay online for a long time and to recover by itself:
+
+- **Auto-reconnect:** if the WhatsApp connection drops (network blip, server restart, phone offline), the bot reconnects automatically with exponential backoff + jitter (about 2s, 4s, 8s... capped at 60s), and the delay resets once it is back online. It does **not** reconnect if the device was unlinked (logged out), the account is banned/restricted, or another instance replaced the session — those need a fresh pairing or a different number.
+- **Keep-alive + watchdog:** the socket sends a protocol keep-alive ping every 30 seconds, and a watchdog checks every minute and revives a socket that died silently.
+- **Sessions persist on disk:** single-bot credentials live in `session/`, pairing-server credentials in `pairing/sessions/<number>/`. Restarting the process resumes the same paired device — no new pairing code, no Session ID. On pairing-server restart, every paired session auto-resumes (staggered, so WhatsApp is not hit by a reconnect storm).
+- **Crash safety:** a stray error in one command/session is logged and does not kill the other bots. On a fatal error the process saves state and exits so pm2/systemd can restart it clean; settings and the pairing registry are written atomically, so a crash mid-save cannot wipe them.
+- **Memory caps:** anti-delete cache, presence/online tracking, group-metadata cache and rate-limit maps are all capped, so a long-running bot does not grow until the host kills it.
+- **Health check:** the pairing server answers `GET /health` with uptime, online/reconnecting session counts, capacity and memory — point an uptime monitor at it.
+
+**How long it actually lasts depends on the hosting, not the code:**
+
+- The host must stay **awake** — a sleeping/scale-to-zero free tier means the bot is offline until something wakes it.
+- It needs enough **RAM** — roughly one session fits a small panel; every extra paired user needs more memory (raise `MAX_SESSIONS` only with the RAM to match).
+- Free panels/VPS plans must be **renewed**: Bot-Hosting free plans need manual renewal about every 4 days; Solare-style VPS servers consume Sun, so keep claiming daily rewards/redeem codes or the server stops when the balance runs out.
+- Use a process manager with **restart-always** so crashes and reboots recover by themselves:
+
+```bash
+npm install -g pm2
+pm2 start ecosystem.config.cjs --only nba-jasper-pairing
+pm2 save && pm2 startup
+```
+
+Or with systemd, use `Restart=always` and `RestartSec=5` in the unit file.
+
+⚠️ **Back up your sessions:** `session/` (single bot) and `pairing/sessions/` + `pairing/registry.json` (pairing server) *are* the paired devices. If the disk is wiped, everyone must pair again. Back them up privately, and never share/commit them — anyone with those files controls the WhatsApp account.
+
 
 ## Config (.env)
 
