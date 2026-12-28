@@ -7,6 +7,13 @@ export const config = {
   pairingNumber: (process.env.PAIRING_NUMBER || '').replace(/\D/g, ''),
   openaiKey: process.env.OPENAI_API_KEY || '',
   openaiModel: process.env.OPENAI_MODEL || 'gpt-4o-mini',
+  // WhatsApp linked-device identity shown in Linked devices.
+  // Default: Safari (Mac). Override with BROWSER_OS/BROWSER_NAME/BROWSER_VERSION.
+  browserIdentity: [
+    process.env.BROWSER_OS || 'Mac OS',
+    process.env.BROWSER_NAME || 'Safari',
+    process.env.BROWSER_VERSION || '17.0',
+  ],
 
   store: {
     name: 'NBA JASPER TECH STORE',

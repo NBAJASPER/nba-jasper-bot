@@ -2,7 +2,6 @@ import 'dotenv/config';
 import makeWASocket, {
   useMultiFileAuthState,
   fetchLatestBaileysVersion,
-  Browsers,
 } from '@whiskeysockets/baileys';
 import pino from 'pino';
 import qrcode from 'qrcode-terminal';
@@ -89,7 +88,7 @@ async function startBot() {
     version,
     auth: state,
     logger,
-    browser: Browsers.ubuntu('Chrome'),
+    browser: config.browserIdentity, // Safari (Mac) by default
     markOnlineOnConnect: false,
     // Long-life socket options: protocol keep-alive ping, bounded
     // connect/query timeouts, no full-history sync (saves RAM/disk).

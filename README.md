@@ -12,9 +12,9 @@ Original WhatsApp MD-style bot for **NBA JASPER TECH STORE** — `.menu` with ca
 
 **No Session ID. No zip. No stress.**
 
-1. **Pairing site (live):** [👉 Get pairing code](https://nba-jasper-pairing.apps.bot-hosting.cloud/) — sign in with GitHub, enter your number, pair the code, bot starts.
-2. **Sign in with GitHub**, then enter your WhatsApp number with country code.
-3. **Enter the pairing code** in WhatsApp → Settings → Linked devices → Link a device → **Link with phone number**. Done — your bot is online. Send `.menu` to see all commands.
+1. **Pairing site (live):** [👉 Deploy free](https://nba-jasper-pairing.apps.bot-hosting.cloud/) — enter your number, pair by code or QR, bot starts. No GitHub needed to pair.
+2. **Save your 8-character bot password** shown at pairing — use number + password in Bot Settings to manage, or sign in with GitHub.
+3. **Pair in WhatsApp** → Settings → Linked devices → Link a device → **Link with phone number** (or scan QR). Done — send `.menu`.
 
 ### Deploy options
 
@@ -22,7 +22,7 @@ Original WhatsApp MD-style bot for **NBA JASPER TECH STORE** — `.menu` with ca
 [![Deploy on Bot-Hosting](https://img.shields.io/badge/🚀_Deploy-Bot--Hosting_free_panel-2ea44f?style=for-the-badge)](https://bot-hosting.net/whatsapp-bot-hosting)
 [![GitHub repo](https://img.shields.io/badge/⭐_GitHub-NBAJASPER%2Fnba--jasper--bot-181717?style=for-the-badge&logo=github)](https://github.com/NBAJASPER/nba-jasper-bot)
 
-- **Pairing site (easiest for users, live):** https://nba-jasper-pairing.apps.bot-hosting.cloud/ — sign in with GitHub, enter number, pair code.
+- **Pairing site (easiest for users, live):** https://nba-jasper-pairing.apps.bot-hosting.cloud/ — enter number, pair code/QR, manage with bot password or GitHub.
 - **Bot-Hosting free panel:** free Node.js deployment (256MB, renew every 4 days) — good for testing / a few users.
 - **Solare VPS:** a free/cheap VPS (for example Solare, paid with Sun from daily check-ins/redeem codes) fits many more paired users than a free panel. Install Node.js 18+, clone this repo, set env vars, run `npm install && npm run pair`, keep it awake with a process manager (for example `pm2`).
 - **PC / Termux / any VPS:** `git clone https://github.com/NBAJASPER/nba-jasper-bot.git && cd nba-jasper-bot && npm install && npm run pair` for the pairing site, or `npm start` for a single bot.
@@ -30,17 +30,17 @@ Original WhatsApp MD-style bot for **NBA JASPER TECH STORE** — `.menu` with ca
 
 > ⚠️ Unofficial bot — WhatsApp can ban paired numbers. Test with a spare number first, and only pair on a pairing site you trust.
 
-## 🚀 Easiest way: pairing site (GitHub sign-in → number → code → bot online)
+## 🚀 Easiest way: pairing site (number → code/QR → bot online)
 
 No Session ID, no zip, no setup for users. The owner deploys the pairing server once and shares the link:
 
-1. User opens the pairing page and taps **Get pairing code**.
-2. User signs in with their **GitHub account** (only the GitHub username is read, to link the session to them).
-3. User enters their WhatsApp number with country code and the page shows an 8-character pairing code.
-4. User enters it in WhatsApp → Settings → Linked devices → Link a device → **Link with phone number**.
-5. Done — the bot starts working automatically and stays online on the server. Send `.menu` in WhatsApp and it replies immediately.
+1. User opens the pairing page and taps **Deploy Bots**.
+2. User enters their WhatsApp number with country code and chooses **Pair code** or **QR code**. No GitHub sign-in is required to pair.
+3. User pairs in WhatsApp → Settings → Linked devices → Link a device.
+4. The page shows an **8-character bot password** — save it. Manage gate = bot number + password, or optional GitHub sign-in.
+5. Done — the bot starts automatically and stays online. Send `.menu`.
 
-The site has a dashboard where each user sees their own paired sessions and can disconnect them, plus public stats (bots online, 395 commands — phone numbers are never shown publicly).
+The site includes Deploy, Manage Bot, Bot Settings toggles, commands catalogue with search, premium redeem on web, anonymized leaderboard, live real stats (bots paired / reachable servers / available slots / today / month / cumulative), services, tasks/spin (local points), community, API docs, FAQ/changelog, PWA install and theme. Phone numbers are never shown publicly.
 
 ### Set up GitHub sign-in (owner, one time)
 
@@ -57,7 +57,7 @@ SESSION_SECRET=a-long-random-secret-you-make-up
 PUBLIC_URL=https://your-domain
 ```
 
-`PUBLIC_URL` must match the domain in the callback URL, with no trailing slash. If these are not set, the site shows a clear "GitHub sign-in is not set up yet" message and pairing stays closed. For owner local testing only, `ALLOW_GUEST_PAIRING=1` allows pairing without GitHub login — never enable it on a public server.
+`PUBLIC_URL` must match the domain in the callback URL, with no trailing slash. GitHub OAuth is **optional for pairing** (direct number pairing is on by default) and is used for dashboard/manage linking. Set `REQUIRE_GITHUB_PAIRING=1` to force GitHub before pairing, or legacy `ALLOW_GUEST_PAIRING=0`.
 
 ### Run the pairing server (owner)
 
@@ -66,11 +66,36 @@ npm install
 npm run pair        # uses PORT env, default 3000
 ```
 
-Environment variables: `PORT`, `MAX_SESSIONS` (default 20), `ADMIN_TOKEN` (secret, for listing/removing sessions), plus the GitHub variables above.
+Environment variables: `PORT`, `MAX_SESSIONS` (default 20; use 5 on 256MB free panels), `ADMIN_TOKEN`, optional GitHub variables, plus multi-server variables below.
 
 Deploy it once on a panel/VPS that stays online (for example a free [Bot-Hosting](https://bot-hosting.net/whatsapp-bot-hosting) Node deployment, renewing the free plan every 4 days), share the link, and users just pair. Paired sessions are stored in `pairing/sessions/<number>/` (gitignored), the number → GitHub username link is kept in `pairing/registry.json` (also gitignored), and sessions auto-resume when the server restarts. A number already paired under one GitHub account cannot be taken over by another account. Each paired user owns their instance (private mode by default, they are the owner of their bot).
 
+**Linked-device identity:** the pairing page detects your device — iPhone/iPad/Mac Safari shows **Safari (Mac)** (`['Mac OS','Safari','17.0']`), Android shows **Chrome (Android)**, desktop Chrome shows **Chrome (Windows)**. The identity is stored per session and reused on reconnect. Server default can be overridden with `BROWSER_OS`, `BROWSER_NAME`, `BROWSER_VERSION`. Existing paired devices keep their old label until re-paired.
+
 **Resources:** every online session uses RAM. A free 256MB panel only fits a few users — use a bigger server for many users and raise `MAX_SESSIONS`.
+
+### Multi-server scaling (coordinator + workers)
+
+Same code runs as one standalone server, or as a cluster. Stats are **real only**: servers = reachable workers (+ local if enabled); unreachable workers are not counted. To reach hundreds of servers, deploy many worker copies (free panels/VPS) — each worker holds `MAX_SESSIONS` bots (for example 700 servers × 5 = 3,500 slots; that capacity exists only if those 700 workers are actually deployed and reachable).
+
+**Coordinator** (public link users open):
+```bash
+SERVER_ROLE=coordinator
+SERVERS=https://worker1.example.com,https://worker2.example.com
+WORKER_TOKEN=<long-random-shared-secret>
+LOCAL_PAIRING=1        # 1 = coordinator also hosts bots; 0 = pure coordinator
+MAX_SESSIONS=5
+PUBLIC_URL=https://your-pairing-domain
+```
+**Each worker** (same repo, `npm run pair`):
+```bash
+SERVER_ROLE=worker
+COORDINATOR_URL=https://your-pairing-domain
+PUBLIC_URL=https://worker1.example.com
+WORKER_TOKEN=<same-long-random-shared-secret>
+MAX_SESSIONS=5
+```
+Workers auto-register with the coordinator on startup and every 5 minutes (`POST /api/servers/register`, token required), so new panels can join without editing `SERVERS`. The coordinator aggregates `/api/stats`, `/api/leaderboard` and dashboards, locates an existing number on its worker, and routes new pairing to the least-loaded reachable server with a free slot. Settings/redeem/disconnect/re-pair are proxied to the bot's server. Keep `WORKER_TOKEN` private; never commit it.
 
 **Security:** the pairing server operator hosts everyone's sessions, so only pair on a pairing site you trust, and only share your pairing link with people who trust you. Admin endpoints (`GET /admin/sessions`, `DELETE /admin/sessions/:number`) need the `x-admin-token` header; numbers are never listed publicly.
 
