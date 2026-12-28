@@ -2,7 +2,8 @@ import { config } from '../config.js';
 import { loadSettings, saveSettings, isPremium } from '../lib/settings.js';
 import { fetchJson, fetchBuffer, pick } from '../lib/utils.js';
 import { getSharp, sharpError, textStickerBuffer } from '../lib/media.js';
-import { presenceToggle } from '../lib/presence.js';
+import { presenceToggle, setGhost } from '../lib/presence.js';
+import { numberOf } from '../lib/utils.js';
 
 const cmd = (name, aliases, desc, run, opts = {}) => ({ name, aliases, category: 'PREMIUM', desc, run, ...opts });
 const premiumOnly = { premium: true };
@@ -18,7 +19,7 @@ Features other bots cannot match:
 🔖 Saved messages vault (.save/.saved) · Price alerts (.pricealert)
 ✨ Premium sticker styles (.premiumsticker) · Multi-voice TTS (.voice)
 ✅ Blue tick read receipts (.bluetick gc/private on/off) — senders see blue ticks, separately for group and private chats
-👁️ Receipt watch (.receiptwatch on/off) — get a private alert when your message is delivered/read (best effort: WhatsApp may not send read events if read receipts are off, so it is not guaranteed)
+👻 Ghost mode (.ghost on/off) — read without blue ticks, never show online, no typing\n👁️ Receipt watch (.receiptwatch on/off) — get a private alert when your message is delivered/read (best effort: WhatsApp may not send read events if read receipts are off, so it is not guaranteed)
 
 💰 *Pricing*
 • 30 days — *₦1,000*
@@ -46,6 +47,23 @@ export default [
     return ctx.reply(premiumText() + status);
   }),
   cmd('bluetick', ['autoreadblue', 'readreceipts'], 'Blue tick read receipts on/off for group/private chat (premium)', presenceToggle({ command: 'bluetick', gcKey: 'bluetickGc', privateKey: 'bluetickPrivate', label: 'Blue tick', emoji: '✅' }), premiumOnly),
+  cmd('ghost', ['ghostmode'], 'Ghost mode on/off/status: no blue ticks, never show online, no typing (premium)', async (ctx) => {
+    // Premium only: paired-instance owner alone is not enough; need real
+    // premium expiry (bot owner NBA always allowed).
+    if (!(isPremium(ctx.sender) || numberOf(ctx.sender) === config.ownerNumber)) {
+      return ctx.reply('👻 *Ghost mode is a premium feature.*\nRead without blue ticks, never show online, no typing.\n\n' + premiumText());
+    }
+    const v = (ctx.args[0] || 'status').toLowerCase();
+    if (!['on','off','status'].includes(v)) return ctx.reply('Usage: .ghost on · .ghost off · .ghost status');
+    if (v !== 'status') {
+      setGhost(ctx.settings, v === 'on');
+      saveSettings();
+      try { ctx.sock?.sendPresenceUpdate?.(v === 'on' ? 'unavailable' : 'available')?.catch?.(() => {}); } catch {}
+    }
+    return ctx.reply(ctx.settings.ghost
+      ? '👻 *Ghost mode ON*\nRead messages without blue ticks, never show online, no typing indicator.\nUse .ghost off to restore your previous settings.'
+      : '👻 *Ghost mode OFF*\nYour previous read/online/typing settings are restored.\nUse .ghost on to disappear.');
+  }, premiumOnly),
   cmd('receiptwatch', ['watchreceipts', 'seenwatch'], 'Alert owner when messages are delivered/read (premium, best effort)', async (ctx) => {
     const v = (ctx.args[0] || '').toLowerCase();
     if (v === 'on') ctx.settings.receiptWatch = true;
