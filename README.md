@@ -2,6 +2,18 @@
 
 Original WhatsApp MD-style bot for **NBA JASPER TECH STORE** — `.menu` with categories, store prices, group tools, games, fun, tools and owner controls.
 
+**Owner:** NBAJASPER · **Store:** https://nba-jasper-tech-store.neocities.org/ · **TikTok:** @nba_jasper
+
+## 🚀 Deploy your own bot online (free)
+
+Anybody fit deploy their own copy:
+
+1. **Fork / download this repo:** https://github.com/NBAJASPER/nba-jasper-bot
+2. **Free panel:** create free Node.js deployment for [Bot-Hosting](https://bot-hosting.net/whatsapp-bot-hosting) (256MB free, renew every 4 days), upload this code or connect GitHub, set environment variables `OWNER_NUMBER`, `PAIRING_NUMBER` (your spare number, country code, digits only), `MODE=private`, then start. Pairing code go show for console — enter am for WhatsApp → Linked devices → Link with phone number.
+3. **Your PC / Termux / VPS:** follow Setup below (`npm install && npm start`).
+
+No pair your number for any third-party "free bot" pairing website. Deploy your own copy from this repo instead.
+
 ## ⚠️ IMPORTANT WARNING — READ FIRST
 
 - This na **unofficial bot**. E break WhatsApp Terms of Service, and WhatsApp **fit ban the number** wey you pair.
