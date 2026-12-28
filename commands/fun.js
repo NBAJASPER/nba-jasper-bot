@@ -42,7 +42,7 @@ export default [
     const result = user === bot ? 'It is a draw! 🤝' : win[user] === bot ? 'You win! 🎉' : 'The bot wins! 🤖';
     return ctx.reply(`You: *${user}* · Bot: *${bot}*\n${result}`);
   }),
-  cmd('quiz', ['trivia'], 'GAMES', 'Quiz question', async (ctx) => {
+  cmd('quiz', [], 'GAMES', 'Quiz question', async (ctx) => {
     if (ctx.text && quizState.has(ctx.jid)) {
       const ans = quizState.get(ctx.jid);
       quizState.delete(ctx.jid);
@@ -161,7 +161,7 @@ export default [
       return sendImage(ctx, data.url, `😂 ${data.title || 'Meme'}`);
     } catch { return ctx.reply('😂 The meme service is not responding right now. Try again.'); }
   }),
-  cmd('pokemon', ['poke'], 'FUN', 'Random Pokémon info', async (ctx) => {
+  cmd('pokemon', [], 'FUN', 'Random Pokémon info', async (ctx) => {
     try {
       const id = ctx.args[0] ? ctx.args[0].toLowerCase() : 1 + Math.floor(Math.random() * 898);
       const data = await fetchJson(`https://pokeapi.co/api/v2/pokemon/${id}`);

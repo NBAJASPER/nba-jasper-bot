@@ -143,7 +143,7 @@ export default [
       return ctx.reply(`📖 *${entry.word}* (${meaning?.partOfSpeech || ''})\n${def?.definition || 'No definition found.'}${def?.example ? `\nExample: ${def.example}` : ''}`);
     } catch { return ctx.reply('📖 Word not found. Check the spelling.'); }
   }),
-  cmd('crypto', ['btc', 'coin'], 'TOOLS', 'Crypto price', async (ctx) => {
+  cmd('crypto', ['btc'], 'TOOLS', 'Crypto price', async (ctx) => {
     const coin = (ctx.args[0] || 'bitcoin').toLowerCase();
     try {
       const data = await fetchJson(`https://api.coingecko.com/api/v3/simple/price?ids=${encodeURIComponent(coin)}&vs_currencies=usd,ngn&include_24hr_change=true`);

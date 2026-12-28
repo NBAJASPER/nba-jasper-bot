@@ -19,6 +19,17 @@ async function requireAdmin(ctx) {
   return m;
 }
 const targetOf = targetJids;
+// Admin/owner check that does not require the bot itself to be admin
+// (the parent guard can still warn; delete/kick need bot admin).
+async function requireSenderAdmin(ctx) {
+  if (ctx.isOwner) return true;
+  const m = await meta(ctx);
+  if (!adminsOf(m).includes(ctx.sender)) {
+    await ctx.reply('⚠️ Only a group admin can use this command.');
+    return false;
+  }
+  return true;
+}
 
 export default [
   cmd('groupinfo', ['ginfo', 'infogc'], 'Group info', async (ctx) => {
@@ -101,6 +112,33 @@ export default [
     saveSettings();
     return ctx.reply(`🤬 Antibadword is now *${g.antibadword ? 'ON' : 'OFF'}*.`);
   }),
+  cmd('antiparentabuse', ['antiparent', 'parentguard'], 'Anti-parent-abuse guard on/off, 3 warns = kick (admin)', async (ctx) => {
+    if (!(await requireSenderAdmin(ctx))) return;
+    const g = groupSettings(ctx.jid);
+    const v = (ctx.args[0] || '').toLowerCase();
+    if (v === 'on') g.antiparentabuse = true; else if (v === 'off') g.antiparentabuse = false;
+    else return ctx.reply(`🛡️ Anti-parent-abuse is *${g.antiparentabuse ? 'ON' : 'OFF'}*. Use .antiparentabuse on/off\nWhen ON, anyone who abuses another person's parents gets a warning. 3 warnings = removal.`);
+    saveSettings();
+    return ctx.reply(g.antiparentabuse
+      ? '🛡️ Anti-parent-abuse is now *ON*. Abusing someone\'s parents earns a warning — 3 warnings and the member is removed. Make the bot a group admin so it can delete messages and remove offenders.'
+      : '🛡️ Anti-parent-abuse is now *OFF*.');
+  }),
+  cmd('parentwarns', ['parentwarnings'], 'Show parent-abuse warnings for a member', async (ctx) => {
+    const [target] = targetOf(ctx);
+    const who = target || ctx.sender;
+    const count = groupSettings(ctx.jid).parentWarnings?.[who] || 0;
+    return ctx.reply(`⚠️ @${numberOf(who)} has *${count}/3* parent-abuse warnings.`, { mentions: [who] });
+  }),
+  cmd('resetparentwarn', ['clearparentwarn'], 'Reset parent-abuse warnings (admin)', async (ctx) => {
+    if (!(await requireSenderAdmin(ctx))) return;
+    const [target] = targetOf(ctx);
+    if (!target) return ctx.reply('Tag a person: .resetparentwarn @user');
+    const g = groupSettings(ctx.jid);
+    g.parentWarnings ||= {};
+    delete g.parentWarnings[target];
+    saveSettings();
+    return ctx.reply(`✅ Parent-abuse warnings reset for @${numberOf(target)}.`, { mentions: [target] });
+  }),
   cmd('goodbye', [], 'Goodbye message on/off (admin)', async (ctx) => {
     if (!(await requireAdmin(ctx))) return;
     const g = groupSettings(ctx.jid);
@@ -164,7 +202,7 @@ export default [
     return ctx.reply(`📊 *${m.subject}*
 👤 Members: ${m.participants.length}
 👑 Admins: ${adminsOf(m).length}
-🔗 Antilink: ${g.antilink ? 'ON' : 'OFF'} · 🛡️ Antispam: ${g.antispam ? 'ON' : 'OFF'} · 🤬 Antibadword: ${g.antibadword ? 'ON' : 'OFF'}
+🔗 Antilink: ${g.antilink ? 'ON' : 'OFF'} · 🛡️ Antispam: ${g.antispam ? 'ON' : 'OFF'} · 🤬 Antibadword: ${g.antibadword ? 'ON' : 'OFF'} · 👨‍👩‍👧 Anti-parent-abuse: ${g.antiparentabuse ? 'ON' : 'OFF'}
 👋 Welcome: ${g.welcome ? 'ON' : 'OFF'} · Goodbye: ${g.goodbye ? 'ON' : 'OFF'}
 ⚠️ Members with warnings: ${warned}`);
   }),

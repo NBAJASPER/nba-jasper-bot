@@ -9,8 +9,12 @@ import economy from './economy.js';
 import tools from './tools.js';
 import owner from './owner.js';
 import premium from './premium.js';
+import extraAnime from './extra-anime.js';
+import extraFun from './extra-fun.js';
+import extraTools from './extra-tools.js';
+import extraMisc from './extra-misc.js';
 
-export const allCommands = [...general, ...store, ...order, ...group, ...fun, ...economy, ...tools, ...premium, ...owner];
+export const allCommands = [...general, ...store, ...order, ...group, ...fun, ...economy, ...tools, ...extraAnime, ...extraFun, ...extraTools, ...premium, ...extraMisc, ...owner];
 
 export const registry = new Map();
 for (const c of allCommands) {
@@ -22,7 +26,7 @@ export const categories = [...new Set(allCommands.map((c) => c.category))];
 
 const categoryEmoji = {
   GENERAL: '📜', STORE: '🎮', GROUP: '👥', FUN: '🎯', GAMES: '🕹️',
-  ANIMALS: '🐾', ANIME: '🌸', ECONOMY: '💰', TOOLS: '🛠️', AI: '🤖', MEDIA: '📥', PREMIUM: '👑', OWNER: '🔐',
+  ANIMALS: '🐾', ANIME: '🌸', ECONOMY: '💰', TOOLS: '🛠️', MAKER: '🎨', AUDIO: '🎧', AI: '🤖', MEDIA: '📥', PREMIUM: '👑', OWNER: '🔐',
 };
 
 export const botName = () => loadSettings().botName || config.botName;

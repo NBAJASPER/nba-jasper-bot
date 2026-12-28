@@ -41,7 +41,7 @@ export default [
 
   cmd('menu2', ['textmenu'], 'GENERAL', 'Text-only menu', async (ctx) => ctx.showMenu(true)),
   cmd('version', ['ver'], 'GENERAL', 'Bot version', async (ctx) =>
-    ctx.reply(`🤖 *${ctx.settings.botName || config.botName}* v2.1.0 — Outstanding Edition 🔥\nType ${ctx.prefix}menu to explore.`)),
+    ctx.reply(`🤖 *${ctx.settings.botName || config.botName}* v3.0.0 — 380 Commands Edition 🔥\nType ${ctx.prefix}menu to explore.`)),
   cmd('mypremium', ['premiumstatus'], 'GENERAL', 'Check your premium status', async (ctx) =>
     ctx.reply(ctx.isOwner || isPremium(ctx.sender)
       ? '👑 You have premium access. Enjoy .imagine and .logo!'
