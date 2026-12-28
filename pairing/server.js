@@ -8,6 +8,10 @@ import makeWASocket, { useMultiFileAuthState, DisconnectReason, Browsers } from 
 import pino from 'pino';
 import { createHandler } from '../lib/handler.js';
 import { defaultSettings, normalizePresenceSettings } from '../lib/settings.js';
+import {
+  createReconnect, disconnectCode, isFatalDisconnect, fatalReason,
+  installProcessGuards, capMap,
+} from '../lib/reconnect.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -16,6 +20,8 @@ const MAX_SESSIONS = parseInt(process.env.MAX_SESSIONS || '20', 10);
 const ADMIN_TOKEN = process.env.ADMIN_TOKEN || '';
 const COMMANDS_COUNT = 395;
 const PAIR_TTL_MS = 10 * 60 * 1000; // unpaired attempts expire
+const startedAt = Date.now();
+let shuttingDown = false;
 
 // --- GitHub OAuth config -------------------------------------------------
 // Flow: Get pairing code -> sign in with GitHub -> enter WhatsApp number ->
@@ -44,8 +50,25 @@ const hash = (s) => crypto.createHash('sha256').update(s).digest('hex');
 // Registry: WhatsApp number -> { github, githubId, pairedAt, updatedAt }
 let registry = {};
 try { registry = JSON.parse(fs.readFileSync(registryFile, 'utf8')) || {}; } catch { registry = {}; }
+let registrySaveTimer = null;
 function saveRegistry() {
-  fs.promises.writeFile(registryFile, JSON.stringify(registry, null, 2)).catch(() => {});
+  if (registrySaveTimer) return; // coalesce bursts into one atomic write
+  registrySaveTimer = setTimeout(() => {
+    registrySaveTimer = null;
+    const tmp = `${registryFile}.tmp`;
+    fs.promises.writeFile(tmp, JSON.stringify(registry, null, 2))
+      .then(() => fs.promises.rename(tmp, registryFile))
+      .catch(() => {});
+  }, 500);
+  registrySaveTimer.unref?.();
+}
+function saveRegistrySync() {
+  if (registrySaveTimer) { clearTimeout(registrySaveTimer); registrySaveTimer = null; }
+  try {
+    const tmp = `${registryFile}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(registry, null, 2));
+    fs.renameSync(tmp, registryFile);
+  } catch { /* shutdown must not hang */ }
 }
 function linkNumber(number, user) {
   if (!user?.login) return;
@@ -110,6 +133,7 @@ function rateLimited(map, key, limit, windowMs) {
   const hits = (map.get(key) || []).filter((ts) => now - ts < windowMs);
   hits.push(now);
   map.set(key, hits);
+  capMap(map, 5000); // memory cap against IP/number spray
   return hits.length > limit;
 }
 
@@ -134,12 +158,23 @@ function loadInstanceSettings(number) {
       saveTimer = null;
       try {
         await fs.promises.mkdir(sessionDir(number), { recursive: true });
-        await fs.promises.writeFile(file, JSON.stringify(settings, null, 2));
+        const tmp = `${file}.tmp`;
+        await fs.promises.writeFile(tmp, JSON.stringify(settings, null, 2));
+        await fs.promises.rename(tmp, file);
       } catch { /* ignore */ }
     }, 1000);
     saveTimer.unref?.();
   };
-  return { settings, save };
+  const flushSync = () => {
+    if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+    try {
+      fs.mkdirSync(sessionDir(number), { recursive: true });
+      const tmp = `${file}.tmp`;
+      fs.writeFileSync(tmp, JSON.stringify(settings, null, 2));
+      fs.renameSync(tmp, file);
+    } catch { /* ignore */ }
+  };
+  return { settings, save, flushSync };
 }
 
 function registeredNumbers() {
@@ -151,93 +186,186 @@ function registeredNumbers() {
   }
 }
 
+function closeEntrySocket(entry) {
+  try { entry.detachHandler?.(); } catch { /* ignore */ }
+  entry.detachHandler = null;
+  if (entry.sock) {
+    try { entry.sock.ev.removeAllListeners?.(); } catch { /* ignore */ }
+    try { entry.sock.end(undefined); } catch { /* ignore */ }
+    try { entry.sock.ws?.close?.(); } catch { /* ignore */ }
+    entry.sock = null;
+  }
+}
+
 async function startSession(number, { requestCode = false } = {}) {
-  const existing = sessions.get(number);
-  if (existing && existing.status === 'online') return existing;
-  if (existing?.sock) {
-    try { existing.sock.end(undefined); } catch { /* ignore */ }
+  let entry = sessions.get(number);
+  if (entry?.status === 'online' && entry.sock) return entry;
+  if (entry?.starting) return entry.starting; // no duplicate sockets/storms
+
+  if (!entry) {
+    const { settings, save, flushSync } = loadInstanceSettings(number);
+    entry = {
+      sock: null, settings, save, flushSync,
+      status: 'connecting',
+      pairedAt: registry[number]?.pairedAt || null,
+      github: registry[number]?.github || null,
+      pairToken: null,
+      pairExpiresAt: 0,
+      code: null,
+      detachHandler: null,
+      starting: null,
+      lastEventAt: Date.now(),
+      lastOpenAt: 0,
+      // One handler per paired user for the life of the entry; sockets
+      // attach/detach on reconnect so listeners never double.
+      handler: createHandler({ ownerNumber: number, settings, save }),
+      reconnect: null,
+    };
+    entry.reconnect = createReconnect({
+      label: `bot ${number.slice(-4)}`,
+      connect: () => startSession(number),
+    });
+    sessions.set(number, entry);
   }
 
-  const authDir = path.join(sessionDir(number), 'auth');
-  fs.mkdirSync(authDir, { recursive: true });
-  const { settings, save } = loadInstanceSettings(number);
-  const { state, saveCreds } = await useMultiFileAuthState(authDir);
-  const sock = makeWASocket({
-    auth: state,
-    logger: pino({ level: 'silent' }),
-    browser: Browsers.ubuntu('Chrome'),
-    markOnlineOnConnect: false,
-  });
+  entry.starting = (async () => {
+    closeEntrySocket(entry); // never two live sockets for one number
+    const authDir = path.join(sessionDir(number), 'auth');
+    fs.mkdirSync(authDir, { recursive: true });
+    // Credentials persist on disk, so reconnect/restart resumes the same
+    // paired device with no new pairing code and no Session ID.
+    const { state, saveCreds } = await useMultiFileAuthState(authDir);
+    const sock = makeWASocket({
+      auth: state,
+      logger: pino({ level: 'silent' }),
+      browser: Browsers.ubuntu('Chrome'),
+      markOnlineOnConnect: false,
+      keepAliveIntervalMs: 30000, // protocol keep-alive ping
+      connectTimeoutMs: 60000,
+      defaultQueryTimeoutMs: 60000,
+      retryRequestDelayMs: 1000,
+      maxMsgRetryCount: 5,
+      syncFullHistory: false, // saves RAM/disk per session
+      generateHighQualityLinkPreview: false,
+    });
+    entry.sock = sock;
+    entry.status = entry.status === 'online' ? 'reconnecting' : 'connecting';
+    entry.lastEventAt = Date.now();
+    entry.detachHandler = entry.handler.attach(sock);
+    sock.ev.on('creds.update', saveCreds);
+    sock.ev.on('messages.upsert', () => { entry.lastEventAt = Date.now(); });
 
-  const entry = {
-    sock, settings, save,
-    status: 'connecting',
-    pairedAt: registry[number]?.pairedAt || null,
-    github: registry[number]?.github || existing?.github || null,
-    pairToken: existing?.pairToken || null,
-    pairExpiresAt: existing?.pairExpiresAt || 0,
-    handler: createHandler({ ownerNumber: number, settings, save }),
-  };
-  sessions.set(number, entry);
-  entry.handler.attach(sock);
-  sock.ev.on('creds.update', saveCreds);
-
-  sock.ev.on('connection.update', (update) => {
-    const { connection, lastDisconnect } = update;
-    if (connection === 'open') {
-      entry.status = 'online';
-      entry.pairedAt = entry.pairedAt || new Date().toISOString();
-    }
-    if (connection === 'close') {
-      const code = lastDisconnect?.error?.output?.statusCode;
-      if (code === DisconnectReason.loggedOut) {
-        // User unlinked the device: clean up so they can pair fresh.
-        sessions.delete(number);
-        delete registry[number]; saveRegistry();
-        try { fs.rmSync(sessionDir(number), { recursive: true, force: true }); } catch { /* ignore */ }
-        return;
+    sock.ev.on('connection.update', (update) => {
+      if (entry.sock !== sock) return; // stale socket
+      entry.lastEventAt = Date.now();
+      const { connection, lastDisconnect } = update;
+      if (connection === 'open') {
+        entry.status = 'online';
+        entry.code = null;
+        entry.lastOpenAt = Date.now();
+        entry.pairedAt = entry.pairedAt || new Date().toISOString();
+        entry.reconnect.reset(); // healthy: backoff back to base delay
       }
-      entry.status = 'reconnecting';
-      setTimeout(() => {
-        if (sessions.get(number) === entry) startSession(number).catch(() => {});
-      }, 5000).unref();
-    }
-  });
+      if (connection === 'close') {
+        const code = disconnectCode(lastDisconnect);
+        closeEntrySocket(entry);
+        if (shuttingDown) return;
+        if (isFatalDisconnect(code)) {
+          // Logged out / banned / replaced: reconnecting cannot help.
+          // Clean up so the user can pair fresh.
+          console.log(`🚪 Session ${number.slice(-4)} ended: ${fatalReason(code)}.`);
+          entry.reconnect.stop();
+          sessions.delete(number);
+          delete registry[number]; saveRegistry();
+          try { fs.rmSync(sessionDir(number), { recursive: true, force: true }); } catch { /* ignore */ }
+          return;
+        }
+        entry.status = 'reconnecting';
+        entry.reconnect.schedule(); // backoff + jitter, capped at 60s
+      }
+    });
 
-  if (requestCode && !sock.authState.creds.registered) {
-    await new Promise((r) => setTimeout(r, 2500));
-    entry.code = await sock.requestPairingCode(number);
-    entry.status = 'code_ready';
+    if (requestCode && !sock.authState.creds.registered) {
+      await new Promise((r) => setTimeout(r, 2500));
+      entry.code = await sock.requestPairingCode(number);
+      entry.status = 'code_ready';
+    }
+    return entry;
+  })();
+
+  try {
+    return await entry.starting;
+  } catch (e) {
+    entry.status = 'reconnecting';
+    if (!shuttingDown) entry.reconnect.schedule();
+    throw e;
+  } finally {
+    entry.starting = null;
   }
-  return entry;
 }
 
 function stopSession(number, { removeRegistry = true } = {}) {
   const entry = sessions.get(number);
-  if (entry?.sock) {
-    try { entry.sock.logout(); } catch { /* ignore */ }
-    try { entry.sock.end(undefined); } catch { /* ignore */ }
+  if (entry) {
+    entry.reconnect?.stop();
+    try { entry.sock?.logout(); } catch { /* ignore */ }
+    closeEntrySocket(entry);
+    entry.flushSync?.();
   }
   sessions.delete(number);
   if (removeRegistry && registry[number]) { delete registry[number]; saveRegistry(); }
   try { fs.rmSync(sessionDir(number), { recursive: true, force: true }); } catch { /* ignore */ }
 }
 
-// Resume every previously paired session on server restart.
+// Resume every previously paired session on server restart, staggered so
+// a restart with many users does not reconnect-storm WhatsApp.
 async function resumeAll() {
-  for (const number of registeredNumbers().slice(0, MAX_SESSIONS)) {
-    try { await startSession(number); } catch { /* skip broken session */ }
+  const numbers = registeredNumbers().slice(0, MAX_SESSIONS);
+  console.log(`♻️ Resuming ${numbers.length} paired session(s)...`);
+  for (const [i, number] of numbers.entries()) {
+    if (i > 0) await new Promise((r) => setTimeout(r, 1000));
+    startSession(number).catch(() => { /* its reconnect scheduler retries */ });
   }
 }
 
+// Watchdog: revive sessions whose socket died silently (no close event),
+// and sessions stuck reconnecting with no timer pending.
+const watchdog = setInterval(() => {
+  if (shuttingDown) return;
+  const now = Date.now();
+  for (const [number, entry] of sessions) {
+    if (entry.starting || entry.reconnect?.pending) continue;
+    const wsState = entry.sock?.ws?.readyState; // 1 = OPEN
+    const stale = now - (entry.lastEventAt || 0) > 10 * 60 * 1000;
+    if (entry.sock && wsState !== undefined && wsState !== 1 && stale) {
+      console.log(`🐕 Watchdog: session ${number.slice(-4)} stale, reconnecting...`);
+      entry.status = 'reconnecting';
+      closeEntrySocket(entry);
+      entry.reconnect.schedule();
+    } else if (!entry.sock && entry.status !== 'code_ready' && entry.lastOpenAt) {
+      entry.reconnect.schedule();
+    }
+  }
+}, 60000);
+watchdog.unref?.();
+
 app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
-app.get('/health', (req, res) => res.json({
-  ok: true,
-  online: [...sessions.values()].filter((s) => s.status === 'online').length,
-  capacity: MAX_SESSIONS,
-  commands: COMMANDS_COUNT,
-  githubAuth: OAUTH_CONFIGURED,
-}));
+app.get('/health', (req, res) => {
+  const byStatus = {};
+  for (const entry of sessions.values()) byStatus[entry.status] = (byStatus[entry.status] || 0) + 1;
+  res.json({
+    ok: true,
+    uptimeSeconds: Math.floor((Date.now() - startedAt) / 1000),
+    sessions: sessions.size,
+    online: byStatus.online || 0,
+    reconnecting: byStatus.reconnecting || 0,
+    connecting: (byStatus.connecting || 0) + (byStatus.code_ready || 0),
+    capacity: MAX_SESSIONS,
+    commands: COMMANDS_COUNT,
+    githubAuth: OAUTH_CONFIGURED,
+    memoryMb: Math.round(process.memoryUsage().rss / 1024 / 1024),
+  });
+});
 
 // --- GitHub OAuth routes ---------------------------------------------------
 app.get('/auth/github', (req, res) => {
@@ -438,14 +566,45 @@ setInterval(() => {
   for (const [number, entry] of sessions) {
     if (entry.status !== 'online' && entry.pairExpiresAt && entry.pairExpiresAt < now
         && !fs.existsSync(path.join(sessionDir(number), 'auth', 'creds.json'))) {
-      try { entry.sock?.end(undefined); } catch { /* ignore */ }
+      entry.reconnect?.stop();
+      closeEntrySocket(entry);
       sessions.delete(number);
       try { fs.rmSync(sessionDir(number), { recursive: true, force: true }); } catch { /* ignore */ }
     }
   }
 }, 30000).unref();
 
+let httpServer = null;
 resumeAll().finally(() => {
-  app.listen(PORT, () => console.log(
+  httpServer = app.listen(PORT, () => console.log(
     `Pairing server running on port ${PORT} (max ${MAX_SESSIONS} sessions, GitHub auth ${OAUTH_CONFIGURED ? 'on' : 'NOT configured'}${ALLOW_GUEST_PAIRING ? ', guest pairing ON' : ''})`));
+});
+
+function shutdown(signal) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  console.log(`🛑 ${signal}: saving registry/settings and shutting down...`);
+  clearInterval(watchdog);
+  saveRegistrySync();
+  for (const entry of sessions.values()) {
+    entry.reconnect?.stop();
+    entry.flushSync?.(); // per-instance settings to disk
+    closeEntrySocket(entry); // sessions stay on disk and resume on restart
+  }
+  if (httpServer) httpServer.close(() => process.exit(0));
+  setTimeout(() => process.exit(0), 3000).unref?.();
+}
+process.on('SIGINT', () => shutdown('SIGINT'));
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+
+// One bad session/command must not kill every paired bot. Uncaught
+// exceptions leave unknown state: save everything and exit non-zero so
+// pm2/systemd restarts a clean process that resumes all sessions.
+installProcessGuards({
+  label: 'pairing server',
+  onFatal: () => {
+    saveRegistrySync();
+    for (const entry of sessions.values()) entry.flushSync?.();
+    setTimeout(() => process.exit(1), 500).unref?.();
+  },
 });
