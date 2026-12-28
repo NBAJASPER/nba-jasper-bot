@@ -2,6 +2,7 @@ import { config } from '../config.js';
 import { loadSettings, saveSettings, isPremium } from '../lib/settings.js';
 import { fetchJson, fetchBuffer, pick } from '../lib/utils.js';
 import { getSharp, sharpError, textStickerBuffer } from '../lib/media.js';
+import { presenceToggle } from '../lib/presence.js';
 
 const cmd = (name, aliases, desc, run, opts = {}) => ({ name, aliases, category: 'PREMIUM', desc, run, ...opts });
 const premiumOnly = { premium: true };
@@ -16,6 +17,8 @@ Features other bots cannot match:
 ⏰ Scheduled messages (.schedule) · Custom menu name/text (.custommenu)
 🔖 Saved messages vault (.save/.saved) · Price alerts (.pricealert)
 ✨ Premium sticker styles (.premiumsticker) · Multi-voice TTS (.voice)
+✅ Blue tick read receipts (.bluetick gc/private on/off) — senders see blue ticks, separately for group and private chats
+👁️ Receipt watch (.receiptwatch on/off) — get a private alert when your message is delivered/read (best effort: WhatsApp may not send read events if read receipts are off, so it is not guaranteed)
 
 💰 *Pricing*
 • 30 days — *₦1,000*
@@ -42,6 +45,15 @@ export default [
     const status = ctx.isOwner || isPremium(ctx.sender) ? '\n\n✅ You already have premium access.' : '';
     return ctx.reply(premiumText() + status);
   }),
+  cmd('bluetick', ['autoreadblue', 'readreceipts'], 'Blue tick read receipts on/off for group/private chat (premium)', presenceToggle({ command: 'bluetick', gcKey: 'bluetickGc', privateKey: 'bluetickPrivate', label: 'Blue tick', emoji: '✅' }), premiumOnly),
+  cmd('receiptwatch', ['watchreceipts', 'seenwatch'], 'Alert owner when messages are delivered/read (premium, best effort)', async (ctx) => {
+    const v = (ctx.args[0] || '').toLowerCase();
+    if (v === 'on') ctx.settings.receiptWatch = true;
+    else if (v === 'off') ctx.settings.receiptWatch = false;
+    else return ctx.reply(`👁️ Receipt watch is *${ctx.settings.receiptWatch ? 'ON' : 'OFF'}*. Use .receiptwatch on/off\nNote: best effort only — WhatsApp may not send read events when read receipts are off, so alerts are not guaranteed.`);
+    saveSettings();
+    return ctx.reply(`👁️ Receipt watch is now *${ctx.settings.receiptWatch ? 'ON' : 'OFF'}*.${ctx.settings.receiptWatch ? '\nYou will get a private alert here when your messages are delivered/read. Best effort only: WhatsApp may not send read events when read receipts are off, so it is not guaranteed.' : ''}`);
+  }, premiumOnly),
   cmd('redeem', ['activate'], 'Redeem a premium activation code', async (ctx) => {
     const code = (ctx.args[0] || '').toUpperCase();
     if (!code) return ctx.reply('Usage: .redeem NBA-XXXX-XXXX');

@@ -1,6 +1,7 @@
 import { config } from '../config.js';
 import { fetchJson, fetchText, fetchBuffer, pick, numberOf, targetJids, formatUptime } from '../lib/utils.js';
 import { loadSettings, saveSettings, groupSettings, economyOf } from '../lib/settings.js';
+import { presenceToggle } from '../lib/presence.js';
 
 const cmd = (name, aliases, category, desc, run, opts = {}) => ({ name, aliases, category, desc, run, ...opts });
 const groupCmd = (name, aliases, desc, run, opts = {}) => cmd(name, aliases, 'GROUP', desc, run, { groupOnly: true, ...opts });
@@ -415,7 +416,7 @@ export default [
   // ---------- OWNER extra ----------
   ownerCmd('autostatus', [], 'Auto-view status on/off', toggleSetting('autostatus', 'Autostatus', '👀')),
   ownerCmd('autobio', [], 'Auto-bio on/off', toggleSetting('autobio', 'Autobio', '📝')),
-  ownerCmd('alwaysonline', [], 'Always online on/off', toggleSetting('alwaysonline', 'Always online', '🟢')),
+  ownerCmd('alwaysonline', [], 'Always online on/off for group/private chat (.alwaysonline gc/private on/off)', presenceToggle({ command: 'alwaysonline', gcKey: 'alwaysOnlineGc', privateKey: 'alwaysOnlinePrivate', label: 'Always online', emoji: '🟢' })),
   ownerCmd('maintenance', [], 'Maintenance mode on/off', toggleSetting('maintenance', 'Maintenance mode', '🛠️')),
   ownerCmd('setpp', ['setppbot'], 'Set bot profile picture', async (ctx) => {
     const quoted = ctx.msg.message?.extendedTextMessage?.contextInfo?.quotedMessage;
