@@ -2,7 +2,7 @@
 
 ![NBA JASPER BOT](assets/menu-banner.webp)
 
-**v3.0.0 — 395 Commands Edition** 🔥 395 commands · Naruto/Itachi banner menu · anime reactions · maker & audio effects · guided store orders · group protection · economy & levels · AI tools · premium · easy pairing server
+**v3.0.0 — 396 Commands Edition** 🔥 396 commands · Naruto/Itachi banner menu · anime reactions · maker & audio effects · guided store orders · group protection · economy & levels · AI tools · premium · easy pairing server
 
 Original WhatsApp MD-style bot for **NBA JASPER TECH STORE** — `.menu` with categories, store prices, group tools, games, fun, tools and owner controls.
 
@@ -228,7 +228,9 @@ Or with systemd, use `Restart=always` and `RestartSec=5` in the unit file.
 
 Store prices and accounts are in `config.js` + `lib/store.js` — edit there when prices change.
 
-## Commands (395)
+Pairing debug: `GET /api/logs` with header `x-admin-token: $ADMIN_TOKEN` returns the last pairing/socket events (close codes included). Fresh pairing always clears stale unregistered/logged-out auth creds first, requests one code per socket, and auto-issues a fresh code if the socket drops while you are entering it.
+
+## Commands (396)
 
 Type `.menu` to see everything in one straight list: the Naruto/Itachi anime legends banner image first, then every category and every command in order — no numbering and no reply-with-a-number step, just type the command you want. `.menu2` sends the same full list as text only. The list is sent in a few consecutive messages because WhatsApp limits message length.
 
@@ -270,6 +272,7 @@ Owner-only toggles, separately for **group chat (gc)** and **private chat**:
 - `.autotyping on/off` — both chat types · `.autotyping gc on/off` — groups only · `.autotyping private on/off` — private only (aliases: `group`, `dm`, `pc`) · `.autotyping status`
 - `.alwaysonline on/off` — both · `.alwaysonline gc on/off` · `.alwaysonline private on/off` · `.alwaysonline status`
 - `.bluetick on/off` — both · `.bluetick gc on/off` · `.bluetick private on/off` · `.bluetick status` (aliases `.autoreadblue`, `.readreceipts`) — **premium feature**: free users get the premium offer; the owner and premium users can toggle it. When on, incoming messages in that chat type are marked read, so the sender sees blue ticks. When off, the bot does not mark them read.
+- `.ghost on/off/status` (alias `.ghostmode`) — **premium feature**: ghost mode turns read receipts/blue ticks off, never shows online (presence unavailable, always-online off) and turns autotyping off; `.ghost off` restores your previous settings. Free users get the premium offer (OPay pricing below).
 - `.receiptwatch on/off` · `.receiptwatch status` — **premium feature**: the bot listens for delivered/read receipt events on your sent messages and alerts you privately when a message is delivered or seen, even if you keep your own read receipts off. **Best effort only, not a guaranteed bypass:** WhatsApp may simply not send read events when read receipts are off, so some (or all) read alerts may never arrive.
 
 - `.antidelete on/off` — both · `.antidelete gc on/off` · `.antidelete private on/off` · `.antidelete status` (alias `.antidel`) — **owner feature**: when someone deletes a message for everyone in an enabled chat type, the bot forwards the recovered text and media (pictures, videos, audio/voice notes, stickers and documents) privately to the owner (never back into the group). Only messages received while the bot is online, anti-delete is on for that chat type, and still in the in-memory cache (last 500 messages / 24 hours, media up to 16MB per file) can be recovered; messages sent while the bot was offline, view-once media, and your own deleted messages are not recovered.
