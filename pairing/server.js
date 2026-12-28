@@ -638,18 +638,11 @@ async function startSession(number, { requestCode = false, requestQr = false, br
         entry.lastPairError = 'This number already has a paired device on this server. If the bot is offline, unlink it in WhatsApp → Linked devices, then pair again.';
         console.error(`[pair] ${number.slice(-4)} already registered, code not requested`);
       } else {
-        // Baileys needs the socket handshake/QR cycle started before
-        // requestPairingCode: wait for the QR event (not 'connecting').
-        // Request the code ONCE per socket — re-requesting on the same
-        // socket invalidates earlier codes and can trigger WhatsApp's
-        // "Couldn't link device" / code limit. On failure the outer
-        // catch retries with a fresh socket + clean creds.
-        await Promise.race([entry._readyPromise, new Promise((r) => setTimeout(r, 30000))]);
+        // LONER TECH method (vansnowi Baileys fork): do not wait for QR /
+        // connecting events. Fixed 3-second wait after makeWASocket,
+        // then requestPairingCode exactly once and show the code.
+        await new Promise((r) => setTimeout(r, 3000));
         if (entry.sock !== sock) throw new Error(entry.lastPairError || `Connection closed before pairing code (disconnect ${entry.lastDisconnectCode || 'unknown'}).`);
-        if (!entry.qrSeenAt || sock.ws?.readyState !== 1) {
-          throw new Error(`Pairing socket was not ready (no handshake yet, disconnect ${entry.lastDisconnectCode || 'none'}, ws ${sock.ws?.readyState ?? 'none'}). Wait a minute and tap Generate once.`);
-        }
-        await new Promise((r) => setTimeout(r, 500));
         logEvent('info', `requesting pairing code for …${tail4(number)} ws=${sock.ws?.readyState} qrSeen=${Boolean(entry.qrSeenAt)} identity=${(entry.browserIdentity || []).join('/')}`, { number: tail4(number) });
         entry.code = await Promise.race([
           sock.requestPairingCode(number),
