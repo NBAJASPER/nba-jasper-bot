@@ -3,109 +3,400 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>NBA JASPER BOT — Pair Your Bot</title>
+<title>NBA JASPER BOT — Run your bot like a legend</title>
+<meta name="description" content="Pair your WhatsApp, control every session, and run NBA JASPER BOT — 392 commands, premium, group protection.">
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --bg: #07070d; --card: #10101a; --card2: #151522; --line: rgba(255,255,255,.09);
+    --text: #f5f2ea; --muted: #a7a3b8; --gold: #e8c476; --gold2: #d9a94f;
+    --pink: #e8a7c8; --violet: #b7a6e8; --green: #4ade80; --red: #f87171;
+  }
   body {
-    font-family: 'Segoe UI', Arial, sans-serif; color: #e2e8f0; min-height: 100vh;
-    background: radial-gradient(1000px 600px at 20% -10%, #4c1d95 0%, transparent 60%),
-                radial-gradient(900px 500px at 90% 110%, #9d174d 0%, transparent 55%),
-                #070b1f;
-    display: flex; align-items: center; justify-content: center; padding: 20px;
+    font-family: Inter, 'Segoe UI', system-ui, Arial, sans-serif; color: var(--text);
+    background:
+      radial-gradient(900px 520px at 85% -10%, rgba(217,169,79,.16) 0%, transparent 55%),
+      radial-gradient(800px 500px at -10% 30%, rgba(124,58,237,.20) 0%, transparent 55%),
+      radial-gradient(700px 500px at 110% 90%, rgba(236,72,153,.12) 0%, transparent 55%),
+      var(--bg);
+    min-height: 100vh; padding-bottom: 96px;
   }
-  .card {
-    width: 100%; max-width: 520px; background: rgba(15, 23, 42, 0.88);
-    border: 1px solid rgba(167, 139, 250, 0.45); border-radius: 24px; overflow: hidden;
-    box-shadow: 0 0 60px rgba(124, 58, 237, 0.45);
+  .wrap { max-width: 760px; margin: 0 auto; padding: 0 20px; }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 0; position: sticky; top: 0; z-index: 20;
+    background: linear-gradient(180deg, rgba(7,7,13,.94), rgba(7,7,13,.72) 75%, transparent);
+    backdrop-filter: blur(10px);
   }
-  .banner { width: 100%; display: block; aspect-ratio: 16/9; object-fit: cover; }
-  .body { padding: 28px; }
-  h1 {
-    font-size: 30px; text-align: center; letter-spacing: 1px;
-    background: linear-gradient(90deg, #22d3ee, #a78bfa, #f472b6);
-    -webkit-background-clip: text; background-clip: text; color: transparent;
+  .brand { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 19px; color: var(--gold); }
+  .brand img { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; border: 2px solid rgba(232,196,118,.55); }
+  .avatar {
+    width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; overflow: hidden;
+    background: linear-gradient(135deg, var(--gold), var(--gold2)); color: #1a1405; font-weight: 800; font-size: 18px;
+    border: 0; cursor: pointer; text-decoration: none;
   }
-  .sub { text-align: center; color: #94a3b8; margin: 8px 0 22px; font-size: 15px; }
-  label { display: block; font-size: 14px; color: #cbd5e1; margin-bottom: 8px; }
+  .avatar img { width: 100%; height: 100%; object-fit: cover; }
+  section.page { display: none; animation: fade .25s ease; }
+  section.page.active { display: block; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .eyebrow { display: flex; align-items: center; gap: 9px; color: var(--gold); letter-spacing: 3px; font-size: 12px; font-weight: 700; margin: 26px 0 18px; }
+  .eyebrow::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--green); box-shadow: 0 0 12px var(--green); }
+  h1 { font-size: clamp(44px, 11vw, 76px); line-height: 1.02; letter-spacing: -1.5px; font-weight: 800; }
+  h1 .grad { background: linear-gradient(92deg, var(--gold) 0%, var(--pink) 55%, var(--violet) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .sub { color: var(--muted); font-size: 18px; line-height: 1.55; margin: 20px 0 30px; max-width: 600px; }
+  .btn {
+    display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%;
+    padding: 19px; border-radius: 18px; font-size: 18px; font-weight: 700; cursor: pointer;
+    border: 1px solid transparent; text-decoration: none; transition: transform .12s ease, opacity .12s ease;
+  }
+  .btn:active { transform: scale(.985); }
+  .btn-gold { background: linear-gradient(180deg, #f0d18c, var(--gold)); color: #1a1405; box-shadow: 0 12px 34px rgba(217,169,79,.28); }
+  .btn-outline { background: rgba(255,255,255,.03); color: var(--text); border-color: var(--line); margin-top: 14px; }
+  .btn:disabled { opacity: .55; cursor: wait; }
+  .banner { width: 100%; border-radius: 22px; margin-top: 30px; border: 1px solid var(--line); display: block; aspect-ratio: 16/9; object-fit: cover; }
+  .built { display: flex; align-items: center; gap: 14px; margin: 26px 0 6px; }
+  .dots { display: flex; }
+  .dots span { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 14px; margin-left: -9px; border: 2px solid var(--bg); color: #14101f; }
+  .dots span:first-child { margin-left: 0; }
+  .built b { display: block; font-size: 16px; }
+  .built small { color: var(--muted); font-size: 14px; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 22px 0; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 18px 12px; text-align: center; }
+  .stat b { display: block; font-size: clamp(22px, 6vw, 32px); color: var(--gold); }
+  .stat small { color: var(--muted); font-size: 13px; }
+  .cards { display: grid; gap: 12px; margin: 6px 0 10px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 22px; }
+  .card h3 { font-size: 18px; margin-bottom: 7px; }
+  .card p { color: var(--muted); line-height: 1.6; font-size: 15px; }
+  h2.page-title { font-size: 34px; letter-spacing: -.5px; margin: 24px 0 8px; }
+  .page-sub { color: var(--muted); line-height: 1.6; margin-bottom: 22px; }
+  .steps { display: flex; gap: 8px; margin: 18px 0 22px; flex-wrap: wrap; }
+  .step { flex: 1; min-width: 72px; text-align: center; padding: 12px 4px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); color: var(--muted); font-size: 13px; font-weight: 600; }
+  .step.on { color: #1a1405; background: linear-gradient(180deg, #f0d18c, var(--gold)); border-color: transparent; }
+  .step.done { color: var(--green); border-color: rgba(74,222,128,.4); }
+  label { display: block; font-size: 14px; color: var(--muted); margin-bottom: 9px; font-weight: 600; }
   input {
-    width: 100%; padding: 15px; font-size: 18px; border-radius: 14px; color: #fff;
-    background: #0f172a; border: 1px solid #334155; outline: none;
+    width: 100%; padding: 17px; font-size: 19px; border-radius: 16px; color: var(--text);
+    background: var(--card2); border: 1px solid var(--line); outline: none;
   }
-  input:focus { border-color: #a78bfa; box-shadow: 0 0 0 3px rgba(167,139,250,.25); }
-  button {
-    width: 100%; padding: 15px; margin-top: 14px; font-size: 17px; font-weight: 700;
-    border: 0; border-radius: 14px; cursor: pointer; color: #fff;
-    background: linear-gradient(90deg, #7c3aed, #ec4899);
+  input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(232,196,118,.18); }
+  .code-box { display: none; text-align: center; margin-top: 24px; }
+  .code { font-size: clamp(34px, 10vw, 46px); font-weight: 800; letter-spacing: 7px; padding: 20px 8px; background: var(--card2); border: 1px dashed var(--gold); border-radius: 18px; color: var(--gold); }
+  .how { text-align: left; color: var(--muted); font-size: 15px; line-height: 1.8; margin-top: 18px; }
+  .how b { color: var(--text); }
+  .status { text-align: center; margin-top: 18px; font-size: 16px; min-height: 24px; line-height: 1.55; }
+  .error { color: var(--red); } .ok { color: var(--green); }
+  .notice { background: rgba(232,196,118,.08); border: 1px solid rgba(232,196,118,.35); color: #f3dfae; border-radius: 16px; padding: 16px; line-height: 1.65; font-size: 15px; margin-bottom: 18px; }
+  .warn { margin-top: 26px; font-size: 13px; color: var(--muted); line-height: 1.65; }
+  .session { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 18px; margin-bottom: 12px; }
+  .session b { font-size: 17px; word-break: break-all; }
+  .session small { color: var(--muted); display: block; margin-top: 4px; }
+  .pill { font-size: 12px; font-weight: 800; padding: 5px 11px; border-radius: 999px; background: rgba(74,222,128,.14); color: var(--green); white-space: nowrap; }
+  .pill.off { background: rgba(248,113,113,.13); color: var(--red); }
+  .btn-danger { background: rgba(248,113,113,.12); color: var(--red); border: 1px solid rgba(248,113,113,.35); padding: 11px 16px; border-radius: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+  .tool-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .tool { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 19px; }
+  .tool .ico { font-size: 26px; }
+  .tool h3 { font-size: 16px; margin: 9px 0 5px; }
+  .tool p { color: var(--muted); font-size: 14px; line-height: 1.55; }
+  .profile-head { display: flex; align-items: center; gap: 16px; margin: 8px 0 20px; }
+  .profile-head .avatar { width: 66px; height: 66px; font-size: 28px; cursor: default; }
+  .profile-head b { font-size: 22px; display: block; }
+  .profile-head small { color: var(--muted); }
+  nav.bottom {
+    position: fixed; left: 50%; transform: translateX(-50%); bottom: 14px; z-index: 30;
+    width: min(680px, calc(100% - 24px)); display: flex; justify-content: space-around;
+    background: rgba(18,18,28,.88); backdrop-filter: blur(14px);
+    border: 1px solid var(--line); border-radius: 24px; padding: 10px 6px;
+    box-shadow: 0 18px 44px rgba(0,0,0,.5);
   }
-  button:disabled { opacity: .55; cursor: wait; }
-  .code-box { display: none; text-align: center; margin-top: 22px; }
-  .code {
-    font-size: 42px; font-weight: 800; letter-spacing: 6px; padding: 18px 8px;
-    background: #0f172a; border: 1px dashed #a78bfa; border-radius: 16px; color: #22d3ee;
-  }
-  .steps { text-align: left; color: #cbd5e1; font-size: 15px; line-height: 1.7; margin-top: 16px; }
-  .status { text-align: center; margin-top: 16px; font-size: 16px; min-height: 24px; }
-  .error { color: #f87171; }
-  .ok { color: #4ade80; }
-  .warn { margin-top: 22px; font-size: 13px; color: #94a3b8; line-height: 1.6; }
-  .copy { background: #1e293b; }
+  nav.bottom a { color: var(--muted); text-decoration: none; text-align: center; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 14px; }
+  nav.bottom a .ico { display: block; font-size: 21px; margin-bottom: 3px; }
+  nav.bottom a.active { color: var(--gold); }
+  @media (min-width: 720px) { .cards { grid-template-columns: 1fr 1fr 1fr; } .tool-grid { grid-template-columns: repeat(3, 1fr); } }
 </style>
 </head>
 <body>
-  <div class="card">
-    <img class="banner" src="/assets/menu-banner.webp" alt="NBA JASPER BOT anime legends banner">
-    <div class="body">
-      <h1>NBA JASPER BOT</h1>
-      <p class="sub">Enter your WhatsApp number, get a pairing code, and your bot goes online. That is all.</p>
+<div class="wrap">
+  <header>
+    <div class="brand"><img src="/assets/menu-banner.webp" alt=""> NBA JASPER BOT</div>
+    <a class="avatar" id="headerAvatar" href="#profile" title="Profile">N</a>
+  </header>
 
-      <form id="pairForm">
-        <label for="number">WhatsApp number with country code (digits only)</label>
-        <input id="number" inputmode="numeric" autocomplete="tel" placeholder="2349010809436" required>
-        <button id="pairBtn" type="submit">Get Pairing Code</button>
-      </form>
+  <!-- HOME -->
+  <section class="page" id="page-home">
+    <div class="eyebrow">WHATSAPP AUTOMATION, WITHOUT THE NOISE</div>
+    <h1>Run your bot<br><span class="grad">like a legend.</span></h1>
+    <p class="sub">Pair your WhatsApp, control every session, and grow your channels from one elegant command center built for speed.</p>
+    <button class="btn btn-gold" id="getCodeBtn" type="button">🔗&nbsp; Get pairing code</button>
+    <a class="btn btn-outline" href="#dashboard">Open dashboard&nbsp; ↗</a>
 
-      <div class="code-box" id="codeBox">
-        <div class="code" id="codeText">--------</div>
-        <button class="copy" id="copyBtn" type="button">Copy Code</button>
-        <div class="steps">
-          <strong>How to pair:</strong><br>
-          1. Open WhatsApp on your phone<br>
-          2. Settings → Linked devices → Link a device<br>
-          3. Tap <strong>Link with phone number instead</strong><br>
-          4. Enter the code above<br>
-          5. Done — send <strong>.menu</strong> in your WhatsApp and your bot will reply 🎮
-        </div>
+    <img class="banner" src="/assets/menu-banner.webp" alt="NBA JASPER BOT Naruto and Itachi anime legends banner">
+
+    <div class="built">
+      <div class="dots">
+        <span style="background:#e8c476">N</span><span style="background:#b7a6e8">J</span>
+        <span style="background:#e8a7c8">B</span><span style="background:#2a2a3a;color:#f5f2ea">+</span>
       </div>
-
-      <div class="status" id="status"></div>
-
-      <p class="warn">
-        ⚠️ This is an unofficial bot. WhatsApp can ban numbers that use unofficial bots — test with a spare number first.
-        Your bot runs on this server, so only pair on a pairing site you trust. You can unlink anytime in
-        WhatsApp → Linked devices.
-      </p>
+      <div><b>Built for legends</b><small>Pair once. Automate everywhere.</small></div>
     </div>
-  </div>
+
+    <div class="stats">
+      <div class="stat"><b>392</b><small>commands</small></div>
+      <div class="stat"><b>👑</b><small>premium features</small></div>
+      <div class="stat"><b>🛡️</b><small>group protection</small></div>
+    </div>
+
+    <div class="cards">
+      <div class="card"><h3>⚡ Super fast replies</h3><p>Clean replies with no extra text, cached menus and instant command handling.</p></div>
+      <div class="card"><h3>🛡️ Group guard</h3><p>Anti-parent-abuse, anti-fight calm-down, welcome/goodbye, admin badges and who-is-online.</p></div>
+      <div class="card"><h3>🎮 Store + games + AI</h3><p>Guided store orders, 27 games, anime reactions, logo maker, AI images and economy.</p></div>
+    </div>
+  </section>
+
+  <!-- PAIR -->
+  <section class="page" id="page-pair">
+    <h2 class="page-title">Get pairing code</h2>
+    <p class="page-sub">Sign in with GitHub, enter your WhatsApp number, pair the code — your bot starts working automatically. No Session ID, nothing else to deploy.</p>
+    <div class="steps">
+      <div class="step" id="step-github">1 · GitHub</div>
+      <div class="step" id="step-number">2 · Number</div>
+      <div class="step" id="step-code">3 · Code</div>
+      <div class="step" id="step-online">4 · Online</div>
+    </div>
+
+    <div class="notice" id="setupNotice" style="display:none">
+      ⚙️ GitHub sign-in is not set up on this server yet. The owner must create a GitHub OAuth App and set
+      <b>GITHUB_CLIENT_ID</b>, <b>GITHUB_CLIENT_SECRET</b> and <b>SESSION_SECRET</b> in the server environment
+      (steps are in the README). Pairing opens as soon as that is done.
+    </div>
+    <div class="notice" id="guestNotice" style="display:none">
+      🧪 Owner test mode is on (guest pairing). GitHub sign-in is skipped on this server.
+    </div>
+
+    <div id="githubBox">
+      <a class="btn btn-gold" href="/auth/github">🐙&nbsp; Sign in with GitHub</a>
+      <p class="warn" style="text-align:center">We only read your GitHub username to link your bot session to you.</p>
+    </div>
+
+    <form id="pairForm" style="display:none">
+      <label for="number">WhatsApp number with country code (digits only)</label>
+      <input id="number" inputmode="numeric" autocomplete="tel" placeholder="2349010809436" required>
+      <button class="btn btn-gold" id="pairBtn" type="submit" style="margin-top:14px">Get pairing code</button>
+    </form>
+
+    <div class="code-box" id="codeBox">
+      <div class="code" id="codeText">--------</div>
+      <button class="btn btn-outline" id="copyBtn" type="button">Copy code</button>
+      <div class="how">
+        <b>How to pair:</b><br>
+        1. Open WhatsApp on your phone<br>
+        2. Settings → Linked devices → Link a device<br>
+        3. Tap <b>Link with phone number instead</b><br>
+        4. Enter the code above<br>
+        5. Done — send <b>.menu</b> in your WhatsApp and your bot will reply 🎮
+      </div>
+    </div>
+
+    <div class="status" id="status"></div>
+    <p class="warn">
+      ⚠️ This is an unofficial bot. WhatsApp can ban numbers that use unofficial bots — test with a spare number first.
+      Your bot runs on this server, so only pair on a pairing site you trust. You can unlink anytime in
+      WhatsApp → Linked devices, or disconnect from your dashboard here.
+    </p>
+  </section>
+
+  <!-- DASHBOARD -->
+  <section class="page" id="page-dashboard">
+    <h2 class="page-title">Dashboard</h2>
+    <p class="page-sub">Your paired bot sessions, linked to your GitHub account.</p>
+    <div id="dashboardBody"><p class="page-sub">Loading…</p></div>
+  </section>
+
+  <!-- STATS -->
+  <section class="page" id="page-stats">
+    <h2 class="page-title">Stats</h2>
+    <p class="page-sub">Live server numbers. Phone numbers are never shown publicly.</p>
+    <div class="stats">
+      <div class="stat"><b id="statOnline">–</b><small>bots online</small></div>
+      <div class="stat"><b id="statTotal">–</b><small>sessions</small></div>
+      <div class="stat"><b id="statCommands">392</b><small>commands</small></div>
+    </div>
+    <div class="cards">
+      <div class="card"><h3>👑 Premium</h3><p>₦1,000 / 30 days · ₦2,500 / 90 days · ₦7,500 lifetime. Pay OPay and activate with a code in the bot using .redeem.</p></div>
+      <div class="card"><h3>🛡️ Group protection</h3><p>Anti-parent-abuse warnings, anti-fight auto-mute, antilink, antispam, welcome/goodbye.</p></div>
+      <div class="card"><h3>🎮 Store built in</h3><p>Sensitivity, rank up, diamonds, cheap data, gear and website orders with guided checkout.</p></div>
+    </div>
+  </section>
+
+  <!-- TOOLS -->
+  <section class="page" id="page-tools">
+    <h2 class="page-title">Tools</h2>
+    <p class="page-sub">Everything runs inside WhatsApp — pair your bot, then type .menu to see all 392 commands in one straight list.</p>
+    <div class="tool-grid">
+      <div class="tool"><div class="ico">🤖</div><h3>AI</h3><p>.ai, .imagine, .aipro, anime style, OCR, background remover.</p></div>
+      <div class="tool"><div class="ico">🎨</div><h3>Maker</h3><p>Logo styles, stickers, quote cards, posters, image effects.</p></div>
+      <div class="tool"><div class="ico">🎵</div><h3>Audio</h3><p>Bass, nightcore, slowed, reverb, robot voice and more.</p></div>
+      <div class="tool"><div class="ico">🛡️</div><h3>Group guard</h3><p>Antifight, antiparentabuse, antidelete, admin badge, online list.</p></div>
+      <div class="tool"><div class="ico">🎲</div><h3>Games</h3><p>Trivia, hangman, slots, blackjack, minesweeper and 22 more.</p></div>
+      <div class="tool"><div class="ico">💰</div><h3>Economy</h3><p>Daily rewards, shop, bank, leaderboard, levels and profile.</p></div>
+    </div>
+  </section>
+
+  <!-- PROFILE -->
+  <section class="page" id="page-profile">
+    <h2 class="page-title">Profile</h2>
+    <div id="profileBody"><p class="page-sub">Loading…</p></div>
+  </section>
+</div>
+
+<nav class="bottom">
+  <a href="#home" data-page="home"><span class="ico">⌂</span>Home</a>
+  <a href="#pair" data-page="pair"><span class="ico">🔗</span>Pair</a>
+  <a href="#stats" data-page="stats"><span class="ico">📊</span>Stats</a>
+  <a href="#tools" data-page="tools"><span class="ico">🧰</span>Tools</a>
+  <a href="#profile" data-page="profile"><span class="ico">👤</span>Profile</a>
+</nav>
 
 <script>
-  const form = document.getElementById('pairForm');
-  const btn = document.getElementById('pairBtn');
-  const statusEl = document.getElementById('status');
-  const codeBox = document.getElementById('codeBox');
-  const codeText = document.getElementById('codeText');
+  const $ = (id) => document.getElementById(id);
+  let me = { configured: false, guestMode: false, user: null };
   let pollTimer = null;
 
+  function showPage(name) {
+    const pages = ['home', 'pair', 'dashboard', 'stats', 'tools', 'profile'];
+    if (!pages.includes(name)) name = 'home';
+    pages.forEach((p) => $('page-' + p).classList.toggle('active', p === name));
+    document.querySelectorAll('nav.bottom a').forEach((a) =>
+      a.classList.toggle('active', a.dataset.page === name || (name === 'dashboard' && a.dataset.page === 'profile')));
+    if (name === 'stats') loadStats();
+    if (name === 'dashboard') loadDashboard();
+    if (name === 'profile') renderProfile();
+    window.scrollTo({ top: 0 });
+  }
+  function route() { showPage((location.hash || '#home').slice(1)); }
+  window.addEventListener('hashchange', route);
+
   function setStatus(text, cls) {
-    statusEl.textContent = text;
-    statusEl.className = 'status ' + (cls || '');
+    const el = $('status');
+    el.textContent = text;
+    el.className = 'status ' + (cls || '');
+  }
+  function setStep(step) {
+    const order = ['github', 'number', 'code', 'online'];
+    order.forEach((s, i) => {
+      const el = $('step-' + s);
+      el.className = 'step' + (i < order.indexOf(step) ? ' done' : i === order.indexOf(step) ? ' on' : '');
+    });
   }
 
-  document.getElementById('copyBtn').addEventListener('click', async () => {
+  function renderAuth() {
+    const avatar = $('headerAvatar');
+    if (me.user) {
+      avatar.innerHTML = me.user.avatar ? '<img src="' + me.user.avatar + '" alt="">' : me.user.login[0].toUpperCase();
+    } else {
+      avatar.textContent = 'N';
+    }
+    const canPair = Boolean(me.user) || (!me.configured && me.guestMode);
+    $('setupNotice').style.display = (!me.configured && !me.guestMode) ? 'block' : 'none';
+    $('guestNotice').style.display = (!me.configured && me.guestMode) ? 'block' : 'none';
+    $('githubBox').style.display = (!me.user && me.configured) ? 'block' : 'none';
+    $('pairForm').style.display = canPair ? 'block' : 'none';
+    setStep(me.user || canPair ? 'number' : 'github');
+    const params = new URLSearchParams(location.search);
+    if (params.get('auth') === 'failed') setStatus('GitHub sign-in failed. Please try again.', 'error');
+    if (params.get('auth') === 'not_configured') setStatus('GitHub sign-in is not set up on this server yet.', 'error');
+  }
+
+  async function loadMe() {
+    try { me = await (await fetch('/api/me')).json(); } catch { /* keep defaults */ }
+    renderAuth();
+  }
+
+  async function loadStats() {
     try {
-      await navigator.clipboard.writeText(codeText.textContent.trim());
+      const s = await (await fetch('/api/stats')).json();
+      $('statOnline').textContent = s.online;
+      $('statTotal').textContent = s.totalSessions + ' / ' + s.capacity;
+      $('statCommands').textContent = s.commands;
+    } catch { /* leave placeholders */ }
+  }
+
+  async function loadDashboard() {
+    const body = $('dashboardBody');
+    try {
+      const res = await fetch('/api/dashboard');
+      const data = await res.json();
+      if (!res.ok) {
+        body.innerHTML = '<div class="card"><h3>Sign in first</h3><p>Your sessions are linked to your GitHub account.</p>' +
+          '<a class="btn btn-gold" style="margin-top:16px" href="/auth/github">🐙&nbsp; Sign in with GitHub</a></div>';
+        return;
+      }
+      if (data.guest) {
+        body.innerHTML = '<div class="card"><h3>Owner test mode</h3><p>Guest pairing is on and GitHub sign-in is not configured, so there is no per-user dashboard yet.</p></div>';
+        return;
+      }
+      if (!data.sessions.length) {
+        body.innerHTML = '<div class="card"><h3>No bot paired yet</h3><p>Pair your WhatsApp number and it will show here.</p>' +
+          '<a class="btn btn-gold" style="margin-top:16px" href="#pair">🔗&nbsp; Get pairing code</a></div>';
+        return;
+      }
+      body.innerHTML = data.sessions.map((s) =>
+        '<div class="session"><div><b>+' + s.number + '</b>' +
+        '<small>@' + s.github + (s.pairedAt ? ' · paired ' + new Date(s.pairedAt).toLocaleDateString() : '') + '</small></div>' +
+        '<span class="pill' + (s.status === 'online' ? '' : ' off') + '">' + s.status + '</span>' +
+        '<button class="btn-danger" data-disconnect="' + s.number + '">Disconnect</button></div>'
+      ).join('');
+      body.querySelectorAll('[data-disconnect]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          if (!confirm('Disconnect +' + btn.dataset.disconnect + '? The bot will stop and unlink.')) return;
+          btn.disabled = true;
+          await fetch('/api/disconnect', {
+            method: 'POST', headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ number: btn.dataset.disconnect }),
+          });
+          loadDashboard();
+        });
+      });
+    } catch {
+      body.innerHTML = '<p class="page-sub">Could not load your dashboard. Check your connection.</p>';
+    }
+  }
+
+  function renderProfile() {
+    const body = $('profileBody');
+    if (me.user) {
+      body.innerHTML =
+        '<div class="profile-head"><div class="avatar">' +
+        (me.user.avatar ? '<img src="' + me.user.avatar + '" alt="">' : me.user.login[0].toUpperCase()) +
+        '</div><div><b>' + (me.user.name || me.user.login) + '</b><small>@' + me.user.login + ' on GitHub</small></div></div>' +
+        '<a class="btn btn-gold" href="#dashboard">Open dashboard&nbsp; ↗</a>' +
+        '<a class="btn btn-outline" href="/auth/logout">Sign out</a>' +
+        '<p class="warn">Premium: ₦1,000 / 30 days · ₦2,500 / 90 days · ₦7,500 lifetime. ' +
+        'Pay OPay 9150984798 (Mubarak Ibrahim), send the screenshot to the owner on WhatsApp 0901 080 9436, ' +
+        'then activate in the bot with .redeem CODE.</p>';
+    } else if (!me.configured && !me.guestMode) {
+      body.innerHTML = '<div class="notice">⚙️ GitHub sign-in is not set up on this server yet. ' +
+        'The owner must add GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET and SESSION_SECRET (see README).</div>';
+    } else if (me.guestMode && !me.configured) {
+      body.innerHTML = '<div class="card"><h3>Owner test mode</h3><p>Guest pairing is on. Configure GitHub OAuth for public sign-in and dashboards.</p></div>';
+    } else {
+      body.innerHTML = '<p class="page-sub">Sign in to link your bot sessions to your GitHub account.</p>' +
+        '<a class="btn btn-gold" href="/auth/github">🐙&nbsp; Sign in with GitHub</a>';
+    }
+  }
+
+  $('getCodeBtn').addEventListener('click', () => {
+    if (me.configured && !me.user) { location.href = '/auth/github'; return; }
+    location.hash = '#pair';
+  });
+
+  $('copyBtn').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText($('codeText').textContent.trim());
       setStatus('Code copied ✅', 'ok');
     } catch {
-      setStatus('Copy the code manually: ' + codeText.textContent.trim(), '');
+      setStatus('Copy the code manually: ' + $('codeText').textContent.trim(), '');
     }
   });
 
@@ -113,24 +404,25 @@
     clearInterval(pollTimer);
     pollTimer = setInterval(async () => {
       try {
-        const res = await fetch('/status?token=' + encodeURIComponent(token));
-        const data = await res.json();
+        const data = await (await fetch('/status?token=' + encodeURIComponent(token))).json();
         if (data.status === 'online') {
           clearInterval(pollTimer);
+          setStep('online');
           setStatus('🎉 Your bot is ONLINE! Send .menu in your WhatsApp now.', 'ok');
-          btn.disabled = false;
-        } else if (data.status === 'expired' || data.status === 'logged_out' || data.status === 'closed') {
+          $('pairBtn').disabled = false;
+        } else if (['expired', 'logged_out', 'closed'].includes(data.status)) {
           clearInterval(pollTimer);
           setStatus('This code expired. Get a new code and try again.', 'error');
-          btn.disabled = false;
+          $('pairBtn').disabled = false;
         }
       } catch { /* keep polling */ }
     }, 3000);
   }
 
-  form.addEventListener('submit', async (e) => {
+  $('pairForm').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const number = document.getElementById('number').value.replace(/\D/g, '');
+    const number = $('number').value.replace(/\D/g, '');
+    const btn = $('pairBtn');
     btn.disabled = true;
     setStatus('Getting your pairing code...', '');
     try {
@@ -141,18 +433,21 @@
       });
       const data = await res.json();
       if (!res.ok) {
+        if (data.code === 'auth_required') { location.href = '/auth/github'; return; }
         setStatus(data.error || 'Something went wrong. Try again.', 'error');
         btn.disabled = false;
         return;
       }
       if (data.status === 'online') {
+        setStep('online');
         setStatus('🎉 ' + (data.message || 'Your bot is already online. Send .menu in your WhatsApp.'), 'ok');
         btn.disabled = false;
         return;
       }
       if (data.code) {
-        codeText.textContent = data.code;
-        codeBox.style.display = 'block';
+        $('codeText').textContent = data.code;
+        $('codeBox').style.display = 'block';
+        setStep('code');
         setStatus('Enter this code in WhatsApp now — it expires in 10 minutes.', '');
         if (data.token) poll(data.token);
       } else {
@@ -164,6 +459,9 @@
       btn.disabled = false;
     }
   });
+
+  loadMe().then(route);
+  route();
 </script>
 </body>
 </html>
