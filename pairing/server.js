@@ -14,7 +14,7 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 const MAX_SESSIONS = parseInt(process.env.MAX_SESSIONS || '20', 10);
 const ADMIN_TOKEN = process.env.ADMIN_TOKEN || '';
-const COMMANDS_COUNT = 392;
+const COMMANDS_COUNT = 395;
 const PAIR_TTL_MS = 10 * 60 * 1000; // unpaired attempts expire
 
 // --- GitHub OAuth config -------------------------------------------------
