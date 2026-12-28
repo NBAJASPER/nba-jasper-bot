@@ -2,7 +2,7 @@
 
 ![NBA JASPER BOT](assets/menu-banner.webp)
 
-**v3.0.0 — 387 Commands Edition** 🔥 387 commands · Naruto/Itachi banner menu · anime reactions · maker & audio effects · guided store orders · group protection · economy & levels · AI tools · premium · easy pairing server
+**v3.0.0 — 388 Commands Edition** 🔥 388 commands · Naruto/Itachi banner menu · anime reactions · maker & audio effects · guided store orders · group protection · economy & levels · AI tools · premium · easy pairing server
 
 Original WhatsApp MD-style bot for **NBA JASPER TECH STORE** — `.menu` with categories, store prices, group tools, games, fun, tools and owner controls.
 
@@ -120,13 +120,13 @@ pm2 save
 
 Store prices and accounts are in `config.js` + `lib/store.js` — edit there when prices change.
 
-## Commands (387)
+## Commands (388)
 
 Type `.menu` to see everything in one straight list: the Naruto/Itachi anime legends banner image first, then every category and every command in order — no numbering and no reply-with-a-number step, just type the command you want. `.menu2` sends the same full list as text only. The list is sent in a few consecutive messages because WhatsApp limits message length.
 
 - **GENERAL (25):** `.menu .ping .uptime .owner .joke .fact .quote .8ball .weather .jid .pair .script .menu2 .version .mypremium .support .donate .deploy .tutorial .faq .changelog .groupid .botinfo .commandcount .privacy`
 - **STORE (21):** `.store .sensitivity .rank .diamonds .data .gear .website .pay .order .cancelorder .myorder .prices .promo .referral .carry1st .jforce .uidcheck .starcalc .datacalc .contact .delivery`
-- **GROUP (40):** `.groupinfo .admins .tagall .hidetag .promote .demote .kick .grouplink .antilink .welcome .antispam .antibadword .antiparentabuse .parentwarns .resetparentwarn .antifight .goodbye .setwelcome .setgoodbye .warn .warnings .resetwarn .groupstats .mute .unmute .setgname .setgdesc .resetlink .antitag .rules .setrules .poll .vote .addmember .setgicon .membercount .tagadmins .online .delmessage .slowmode`
+- **GROUP (41):** `.groupinfo .admins .adminbadge .tagall .hidetag .promote .demote .kick .grouplink .antilink .welcome .antispam .antibadword .antiparentabuse .parentwarns .resetparentwarn .antifight .goodbye .setwelcome .setgoodbye .warn .warnings .resetwarn .groupstats .mute .unmute .setgname .setgdesc .resetlink .antitag .rules .setrules .poll .vote .addmember .setgicon .membercount .tagadmins .online .delmessage .slowmode`
 - **FUN (38):** `.truth .dare .compliment .pickup .wyr .nhie .ship .character .meme .pokemon .insult .flirt .shayari .advice .roast .praise .handsome .beautiful .smart .cool .cute .legendcheck .couple .checkme .tod .riddle .readmore .say .echo .husbu .dadjoke .pun .lovecheck .luck .mood .gamertag .caption .hashtag`
 - **GAMES (27):** `.rps .quiz .tictactoe .hangman .math .trivia .dice .coinflip .slots .casino .guessnumber .scramble .anagram .memory .minesweeper .connect4 .dino .snake .puzzle .reaction .typingtest .blackjack .roulette .lottery .wheel .higherlower .capitals`
 - **ANIMALS (16):** `.cat .dog .fox .panda .bird .koala .raccoon .kangaroo .whale .lion .tiger .elephant .monkey .rabbit .frog .penguin`
@@ -145,6 +145,8 @@ Free users get 3 `.imagine` and 3 `.logo` per day; premium is unlimited. Premium
 **Anti-fight:** `.antifight on/off/status` (alias `.anticalm`) is ON by default in groups. If members start insulting each other (insults from 2+ members within 2 minutes, or 4+ insult messages in 2 minutes), the bot tags them and asks them to calm down. If insults continue within 5 minutes, the group switches to admin-only messages for 5 minutes, then reopens automatically with an announcement (bot must be a group admin to mute; otherwise it asks for admin). Group admins and the owner are exempt.
 
 **Welcome/goodbye:** ON by default in groups. When a member joins, the bot welcomes them tagging @user with the group name and a rules hint; when a member leaves or is removed, the bot notifies the group tagging @user. Admins can turn them off separately with `.welcome off` / `.goodbye off` (back on with `.welcome on` / `.goodbye on`) and set custom texts with `.setwelcome <text>` / `.setgoodbye <text>` using `@user` and `@group` placeholders.
+
+**Admin badge:** `.adminbadge on/off/status` is ON by default in groups (admin/owner only). When ON, the group creator gets 👑 and other admins get 🛡️ after their tag in bot messages — welcome/goodbye, `.online` list, `.admins`, `.tagadmins`, anti-fight/anti-parent-abuse warnings and `.groupstats`. Turn it off with `.adminbadge off` for plain tags.
 
 **Who is online?** In a group, anyone can ask **"who dey online"** (also "who is online", "who's online", "who online" — no prefix needed) or use `.online` (aliases `.whoonline`, `.onlinemembers`, `.onlinecount`), and the bot replies with the members it currently knows are online, plus a separate typing list when someone is typing. This is based on WhatsApp presence updates the bot subscribes to for group members, so it is best-effort: only members whose WhatsApp shows presence can be listed, and if no presence has been seen yet the bot says so and asks you to try again shortly. Replies are rate-limited to once per group every 30 seconds, and the phrase follows the bot mode like a command (private mode = owner only, public mode = everyone).
 
