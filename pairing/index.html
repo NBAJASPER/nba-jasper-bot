@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>NBA JASPER BOT — Deploy Free</title>
-<meta name="description" content="Deploy NBA JASPER BOT free: pair by code or QR, 395 commands, manage your bot, premium, group protection and store tools.">
+<meta name="description" content="Deploy NBA JASPER BOT free: pair by code or QR, 396 commands, manage your bot, premium, group protection and store tools.">
 <meta name="theme-color" content="#07070d">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/assets/menu-banner.webp">
@@ -86,7 +86,7 @@ nav.bottom a span{display:block;font-size:21px;margin-bottom:2px}nav.bottom a.ac
 <section class="page" id="page-home">
   <div class="pill">⚡ NBA JASPER BOT FREE</div>
   <h1>Deploy <span class="grad">NBA JASPER BOT</span> Free</h1>
-  <p class="sub">Pair your WhatsApp by code or QR and manage your bot from one dashboard. 395 commands, group protection, store tools, games, AI and premium — no Session ID.</p>
+  <p class="sub">Pair your WhatsApp by code or QR and manage your bot from one dashboard. 396 commands, group protection, store tools, games, AI and premium — no Session ID.</p>
   <a class="btn btn-main" href="#deploy">🚀 Deploy Bots</a>
   <a class="btn btn-outline" href="#dashboard">⚙️ Open Manage Bot</a>
   <img class="banner" src="/assets/menu-banner.webp" alt="NBA JASPER BOT anime legends banner">
@@ -196,7 +196,7 @@ nav.bottom a span{display:block;font-size:21px;margin-bottom:2px}nav.bottom a.ac
   <div class="card" style="overflow:auto"><table>
     <tr><th>Endpoint</th><th>Use</th></tr>
     <tr><td>GET /api/stats</td><td>Aggregate real bots paired, servers, slots, today/month/cumulative</td></tr>
-    <tr><td>GET /api/commands</td><td>395-command catalogue by category</td></tr>
+    <tr><td>GET /api/commands</td><td>396-command catalogue by category</td></tr>
     <tr><td>GET /api/leaderboard</td><td>Anonymized paired-bot leaderboard</td></tr>
     <tr><td>POST /pair {number, method}</td><td>method: code | qr. Returns code/QR + manage password</td></tr>
     <tr><td>GET /status?token=</td><td>Pairing status and refreshed QR</td></tr>
@@ -216,13 +216,13 @@ nav.bottom a span{display:block;font-size:21px;margin-bottom:2px}nav.bottom a.ac
   <details><summary>I lost my bot password</summary><p>Sign in with GitHub if you paired while signed in, or re-pair to receive a new manage password.</p></details>
   <details><summary>Why are slots limited?</summary><p>Each server has real RAM limits. Stats count only reachable servers and their real free slots.</p></details>
   <details><summary>Can WhatsApp ban my number?</summary><p>Yes, unofficial bots carry ban risk. Test with a spare number first and avoid spam.</p></details>
-  <div class="card"><h3>Changelog</h3><p><b>v3.1 pairing:</b> direct number pairing, QR toggle, manage password, commands catalogue, redeem on web, leaderboard, live today/month/cumulative stats, multi-server coordinator/workers, PWA + theme.</p><p style="margin-top:9px"><b>v3.0:</b> 395 commands, premium, group guard, antidelete, presence toggles, auto-reconnect and logout re-pair.</p></div>
+  <div class="card"><h3>Changelog</h3><p><b>v3.1 pairing:</b> direct number pairing, QR toggle, manage password, commands catalogue, redeem on web, leaderboard, live today/month/cumulative stats, multi-server coordinator/workers, PWA + theme.</p><p style="margin-top:9px"><b>v3.0:</b> 396 commands, premium, group guard, antidelete, presence toggles, auto-reconnect and logout re-pair.</p></div>
 </section>
 
 <section class="page" id="page-more">
   <h2>More</h2><div id="profileBody"><p class="muted">Loading…</p></div>
   <div class="grid grid2" style="margin-top:14px">
-    <a class="tool" href="#commands">⌘<b>Commands</b><p>Search all 395.</p></a>
+    <a class="tool" href="#commands">⌘<b>Commands</b><p>Search all 396.</p></a>
     <a class="tool" href="#services">🧰<b>Services</b><p>Store and premium tools.</p></a>
     <a class="tool" href="#tasks">🎡<b>Tasks & Spin</b><p>Local coins and referrals.</p></a>
     <a class="tool" href="#api">🔑<b>API Docs</b><p>Endpoints and worker keys.</p></a>
@@ -305,6 +305,7 @@ function poll(token){
   clearInterval(pollTimer);
   pollTimer=setInterval(async()=>{try{const d=await(await fetch('/status?token='+encodeURIComponent(token))).json();
     if(d.qr){$('qrImg').src=d.qr;$('qrImg').style.display='block'}
+    if(d.code&&$('codeText').textContent.trim()!==d.code){$('codeText').textContent=d.code;$('codeText').style.display='block';$('qrImg').style.display='none';pairStatus('Fresh code generated — enter this one in WhatsApp now.')}
     if(d.status==='online'){clearInterval(pollTimer);pairStatus('🎉 Your bot is ONLINE! Send .menu in WhatsApp. Save your bot password above.','ok');$('pairBtn').disabled=false;loadStats()}
     else if(['expired','logged_out','closed'].includes(d.status)){clearInterval(pollTimer);pairStatus('This code/QR expired. Generate a new one.','error');$('pairBtn').disabled=false}
   }catch{}},3000);
@@ -380,7 +381,7 @@ function pollRepair(token){const t=setInterval(async()=>{try{const d=await(await
   if(['expired','logged_out'].includes(d.status))clearInterval(t)}catch{}},3000)}
 
 // settings
-const SETTING_LABELS=[['autoread','Auto read','Mark incoming messages read'],['autotypingGc','Auto typing · groups','Show typing in group chats'],['autotypingPrivate','Auto typing · private','Show typing in private chats'],['alwaysOnlineGc','Always online · groups','Presence for group activity'],['alwaysOnlinePrivate','Always online · private','Presence for private activity'],['antideleteGc','Anti-delete · groups','Recover deleted group messages to owner'],['antideletePrivate','Anti-delete · private','Recover deleted private messages'],['anticall','Anti-call','Reject incoming WhatsApp calls'],['bluetickGc','Blue tick · groups','Premium read receipts'],['bluetickPrivate','Blue tick · private','Premium read receipts'],['receiptWatch','Receipt watch','Premium delivered/read alerts, best effort']];
+const SETTING_LABELS=[['ghost','👻 Ghost mode','Premium: no blue ticks, never online, no typing'],['autoread','Auto read','Mark incoming messages read'],['autotypingGc','Auto typing · groups','Show typing in group chats'],['autotypingPrivate','Auto typing · private','Show typing in private chats'],['alwaysOnlineGc','Always online · groups','Presence for group activity'],['alwaysOnlinePrivate','Always online · private','Presence for private activity'],['antideleteGc','Anti-delete · groups','Recover deleted group messages to owner'],['antideletePrivate','Anti-delete · private','Recover deleted private messages'],['anticall','Anti-call','Reject incoming WhatsApp calls'],['bluetickGc','Blue tick · groups','Premium read receipts'],['bluetickPrivate','Blue tick · private','Premium read receipts'],['receiptWatch','Receipt watch','Premium delivered/read alerts, best effort']];
 let currentSettings=null,currentBot=null;
 async function loadSettingsPage(){
   const gate=$('settingsGate'),body=$('settingsBody');

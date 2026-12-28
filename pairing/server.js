@@ -11,6 +11,7 @@ import { allCommands, categories } from '../commands/index.js';
 import { createHandler } from '../lib/handler.js';
 import { config } from '../config.js';
 import { defaultSettings, normalizePresenceSettings } from '../lib/settings.js';
+import { setGhost } from '../lib/presence.js';
 import {
   createReconnect, disconnectCode, isFatalDisconnect, fatalReason,
   installProcessGuards, capMap,
@@ -34,11 +35,14 @@ const COORDINATOR_URL = (process.env.COORDINATOR_URL || '').replace(/\/+$/, '');
 const IS_WORKER = SERVER_ROLE === 'worker';
 const IS_COORDINATOR = !IS_WORKER && (SERVER_ROLE === 'coordinator' || SERVERS_ENV.length > 0);
 const LOCAL_PAIRING = process.env.LOCAL_PAIRING !== '0';
+// Canonical Baileys Browsers.* tuples. Non-canonical OS/version pairs
+// (e.g. ['Android','Chrome','120.0'], ['Windows','Chrome','120.0']) can make
+// WhatsApp close the pairing socket with 401 -> "Couldn't link device".
 const BROWSER_IDENTITIES = {
-  'mac-safari': ['Mac OS', 'Safari', '17.0'],
-  'android-chrome': ['Android', 'Chrome', '120.0'],
-  'windows-chrome': ['Windows', 'Chrome', '120.0'],
-  'ubuntu-chrome': ['Ubuntu', 'Chrome', '120.0'],
+  'mac-safari': ['Mac OS', 'Safari', '14.4.1'],
+  'android-chrome': ['Windows', 'Chrome', '10.0.22631'], // shows Chrome; no Android platform in Baileys
+  'windows-chrome': ['Windows', 'Chrome', '10.0.22631'],
+  'ubuntu-chrome': ['Ubuntu', 'Chrome', '22.04.4'],
 };
 function identityForHint(hint) { return BROWSER_IDENTITIES[String(hint || '').toLowerCase()] || null; }
 function storedIdentity(number) {
@@ -58,6 +62,17 @@ function saveIdentity(number, identity) {
   if (registry[number]) { registry[number].browserIdentity = identity; saveRegistry(); }
 }
 const PAIR_TTL_MS = 10 * 60 * 1000; // unpaired attempts expire
+// Ring-buffer log (last 300 events) exposed to admin via GET /api/logs so
+// pairing close codes are visible without panel console access.
+const logRing = [];
+function logEvent(level, msg, meta = {}) {
+  const entry = { at: new Date().toISOString(), level, msg, ...meta };
+  logRing.push(entry);
+  if (logRing.length > 300) logRing.splice(0, logRing.length - 300);
+  (level === 'error' ? console.error : console.log)(`[pair] ${msg}`);
+  return entry;
+}
+const tail4 = (n) => String(n || '').slice(-4);
 const startedAt = Date.now();
 let shuttingDown = false;
 
@@ -149,7 +164,7 @@ function linkNumber(number, user) {
     ...registry[number], // keep status/loggedOutAt across re-links
     github: user.login,
     githubId: user.id || null,
-    pairedAt: registry[number]?.pairedAt || now,
+    pairedAt: registry[number]?.pairedAt || null, // only set on real 'open'
     updatedAt: now,
   };
   saveRegistry();
@@ -327,10 +342,42 @@ function closeEntrySocket(entry) {
   }
 }
 
+// Keep the pairing socket alive for the full 10-minute entry window:
+// ping the WebSocket and, if it died silently, restart for a fresh code.
+function startPairHeartbeat(number, entry) {
+  if (entry.pairHeartbeat) return;
+  entry.pairHeartbeat = setInterval(() => {
+    if (shuttingDown || entry.status === 'online' || entry.pairExpiresAt < Date.now()) {
+      clearInterval(entry.pairHeartbeat); entry.pairHeartbeat = null; return;
+    }
+    const ws = entry.sock?.ws;
+    if (ws && ws.readyState === 1) { try { ws.ping?.(); } catch { /* ignore */ } }
+    else if (!entry.starting && entry.pairRestarts < 3) {
+      logEvent('error', `pairing heartbeat: socket not open for …${tail4(number)} (ws=${ws?.readyState}), restarting for fresh code`, { number: tail4(number) });
+      entry.pairRestarts += 1;
+      entry.code = null; entry.qr = null; entry.qrDataUrl = null; entry.status = 'connecting';
+      startSession(number, { requestCode: entry.pairMethod !== 'qr', requestQr: entry.pairMethod === 'qr', browserIdentity: entry.browserIdentity })
+        .catch((e) => logEvent('error', `heartbeat restart failed for …${tail4(number)}: ${e?.message || e}`, { number: tail4(number) }));
+    }
+  }, 25000);
+  entry.pairHeartbeat.unref?.();
+}
+
 async function startSession(number, { requestCode = false, requestQr = false, browserIdentity = null, pairRetry = 0 } = {}) {
   let entry = sessions.get(number);
   if (entry?.status === 'online' && entry.sock) return entry;
-  if (entry?.starting) return entry.starting; // no duplicate sockets/storms
+  // A live pairing code/QR must never be killed by a second Generate tap
+  // or a reconnect: reuse it while its 10-minute window is open.
+  if ((requestCode && entry?.code && entry.sock && entry.pairExpiresAt > Date.now())
+      || (requestQr && entry?.qrDataUrl && entry.sock && entry.pairExpiresAt > Date.now())) return entry;
+  if (entry?.starting && !(requestCode || requestQr)) return entry.starting; // no duplicate sockets/storms
+  if (entry?.starting && (requestCode || requestQr)) {
+    // A non-pairing start (resume/reconnect) is in flight; wait for it,
+    // then fall through and start a proper pairing socket if still needed.
+    try { await entry.starting; } catch { /* handled below */ }
+    if (entry.status === 'online' && entry.sock) return entry;
+    if (requestCode && entry.code && entry.sock && entry.pairExpiresAt > Date.now()) return entry;
+  }
   if (entry && browserIdentity) entry.browserIdentity = browserIdentity;
 
   if (!entry) {
@@ -356,6 +403,8 @@ async function startSession(number, { requestCode = false, requestQr = false, br
       starting: null,
       lastEventAt: Date.now(),
       lastOpenAt: 0,
+      pairHeartbeat: null,
+      pairRestarts: 0,
       // One handler per paired user for the life of the entry; sockets
       // attach/detach on reconnect so listeners never double.
       handler: createHandler({ ownerNumber: number, settings, save }),
@@ -370,8 +419,24 @@ async function startSession(number, { requestCode = false, requestQr = false, br
 
   entry.starting = (async () => {
     entry.reconnect.resume(); // a re-paired logged-out session may reconnect again
+    if (requestCode || requestQr) entry.reconnect.stop(); // pairing socket managed here, not generic reconnect
     closeEntrySocket(entry); // never two live sockets for one number
     const authDir = path.join(sessionDir(number), 'auth');
+    // ROOT-CAUSE FIX: stale UNREGISTERED creds from an earlier failed
+    // attempt (or a logged-out device) make WhatsApp reject every new
+    // pairing code with "Couldn't link device". A fresh pairing request
+    // for a number that is not registered must start from clean creds.
+    // Registered creds (real paired bot) are never cleared here.
+    if ((requestCode || requestQr) && !isRegistered(number)) {
+      const removed = clearAuthDir(authDir);
+      if (removed) logEvent('info', `cleared ${removed} stale unregistered auth file(s) for …${tail4(number)} before fresh pairing`, { number: tail4(number) });
+      if (registry[number]?.status === LOGGED_OUT) {
+        registry[number].status = 'pairing';
+        registry[number].loggedOutAt = null;
+        saveRegistry();
+      }
+      entry.loggedOutAt = null;
+    }
     fs.mkdirSync(authDir, { recursive: true });
     // Credentials persist on disk, so reconnect/restart resumes the same
     // paired device with no new pairing code and no Session ID.
@@ -397,6 +462,7 @@ async function startSession(number, { requestCode = false, requestQr = false, br
     entry.qrDataUrl = null;
     entry.qrUpdatedAt = 0;
     entry.pairMethod = requestQr ? 'qr' : requestCode ? 'code' : entry.pairMethod;
+    if (requestCode || requestQr) entry.pairExpiresAt = Date.now() + PAIR_TTL_MS; // window open from socket start
     entry.lastPairError = null;
     entry.qrSeenAt = 0;
     entry._readyPromise = new Promise((resolve) => { entry._readyResolve = resolve; });
@@ -416,13 +482,18 @@ async function startSession(number, { requestCode = false, requestQr = false, br
           entry.qr = qr;
           entry.qrUpdatedAt = Date.now();
           entry.status = 'qr_ready';
+          if (!entry.pairExpiresAt || entry.pairExpiresAt < Date.now()) entry.pairExpiresAt = Date.now() + PAIR_TTL_MS;
+          startPairHeartbeat(number, entry);
           QRCode.toDataURL(qr, { width: 360, margin: 2 })
             .then((url) => { if (entry.sock === sock && entry.qr === qr) entry.qrDataUrl = url; })
             .catch(() => {});
         }
       }
-      if (connection === 'connecting') entry._readyResolve?.('connecting');
+      if (connection === 'connecting') logEvent('info', `socket connecting for …${tail4(number)}`, { number: tail4(number) });
       if (connection === 'open') {
+        if (entry.pairHeartbeat) { clearInterval(entry.pairHeartbeat); entry.pairHeartbeat = null; }
+        entry.pairRestarts = 0;
+        logEvent('info', `socket OPEN (paired/online) for …${tail4(number)}`, { number: tail4(number) });
         entry.status = 'online';
         entry.code = null;
         entry.loggedOutAt = null;
@@ -432,13 +503,37 @@ async function startSession(number, { requestCode = false, requestQr = false, br
         entry.qrDataUrl = null;
         registerPaired(number, entry.github ? { login: entry.github } : null, entry.manageHash || null);
         saveIdentity(number, entry.browserIdentity);
-        entry.reconnect.reset(); // healthy: backoff back to base delay
+        entry.reconnect.resume(); entry.reconnect.reset(); // healthy: reconnect allowed, backoff reset
       }
       if (connection === 'close') {
         const code = disconnectCode(lastDisconnect);
+        const wasRegistered = Boolean(sock.authState?.creds?.registered) || isRegistered(number);
+        const pairingWindowOpen = !wasRegistered && entry.pairExpiresAt > Date.now()
+          && ['code_ready', 'qr_ready'].includes(entry.status);
+        logEvent(code && code >= 400 ? 'error' : 'info',
+          `socket CLOSE for …${tail4(number)} disconnect=${code || 'unknown'} status=${entry.status} registered=${wasRegistered} pairingWindow=${pairingWindowOpen}`,
+          { number: tail4(number), disconnectCode: code || null, status: entry.status, registered: wasRegistered });
         closeEntrySocket(entry);
+        entry._readyResolve?.('closed');
         if (shuttingDown) return;
-        if (isLoggedOutDisconnect(code)) {
+        if (pairingWindowOpen && entry.pairRestarts < 3) {
+          // Socket died while the user is still entering the code (408
+          // timeout / 515 restart / 401 stale-creds rejection). Do NOT
+          // mark logged_out and do NOT leave a dead code on screen:
+          // restart with clean creds and issue a FRESH code/QR; /status
+          // returns it so the page swaps it in automatically.
+          entry.pairRestarts += 1;
+          entry.code = null; entry.qr = null; entry.qrDataUrl = null;
+          entry.status = 'connecting';
+          logEvent('info', `pairing socket restart ${entry.pairRestarts}/3 for …${tail4(number)} (fresh code will replace the dead one)`, { number: tail4(number) });
+          setTimeout(() => {
+            if (shuttingDown || entry.status === 'online') return;
+            startSession(number, { requestCode: entry.pairMethod !== 'qr', requestQr: entry.pairMethod === 'qr', browserIdentity: entry.browserIdentity })
+              .catch((e) => logEvent('error', `pairing restart failed for …${tail4(number)}: ${e?.message || e}`, { number: tail4(number) }));
+          }, 1500).unref?.();
+          return;
+        }
+        if (isLoggedOutDisconnect(code) && wasRegistered) {
           // 401 loggedOut: WhatsApp unlinked the device, so the auth
           // creds are dead and reconnecting can never revive them. Keep
           // EVERYTHING else — GitHub registry link, settings.json
@@ -471,6 +566,14 @@ async function startSession(number, { requestCode = false, requestQr = false, br
           }).catch(() => { /* webhook must never break the server */ });
           return;
         }
+        if (isFatalDisconnect(code) && !wasRegistered) {
+          entry.status = 'pair_failed';
+          entry.lastPairError = `WhatsApp closed the pairing socket (code ${code}). Tap Generate once for a fresh code.`;
+          clearAuthDir(path.join(sessionDir(number), 'auth'));
+          if (registry[number] && !registry[number].pairedAt) { delete registry[number]; saveRegistry(); }
+          entry._readyResolve?.('closed');
+          return;
+        }
         if (isFatalDisconnect(code)) {
           // Banned / replaced: reconnecting cannot help.
           // Clean up so the user can pair fresh.
@@ -484,7 +587,7 @@ async function startSession(number, { requestCode = false, requestQr = false, br
         if ((requestCode || requestQr) && !sock.authState.creds.registered) {
           entry.status = 'pair_failed';
           entry.lastPairError = `WhatsApp closed the pairing socket (code ${code || 'unknown'}).`;
-          console.error(`[pair] ${number.slice(-4)} socket closed before pairing, disconnect=${code || 'unknown'}`);
+          logEvent('error', `socket closed before pairing for …${tail4(number)}, disconnect=${code || 'unknown'}`, { number: tail4(number), disconnectCode: code || null });
           entry._readyResolve?.('closed');
           return; // user taps Generate again; no reconnect storm on 256MB panels
         }
@@ -500,34 +603,24 @@ async function startSession(number, { requestCode = false, requestQr = false, br
         console.error(`[pair] ${number.slice(-4)} already registered, code not requested`);
       } else {
         // Baileys needs the socket handshake/QR cycle started before
-        // requestPairingCode. A fixed 2.5s sleep failed on slow free
-        // panels, so wait for readiness, then retry with backoff.
-        await Promise.race([entry._readyPromise, new Promise((r) => setTimeout(r, 6000))]);
-        let lastError = null;
-        for (const [attempt, delay] of [0, 1500, 3000, 5000].entries()) {
-          if (delay) await new Promise((r) => setTimeout(r, delay));
-          if (entry.sock !== sock) { lastError = new Error(entry.lastPairError || 'Connection closed before pairing code.'); break; }
-          if (entry.status === 'online') break;
-          try {
-            console.log(`[pair] requesting code for ${number.slice(-4)} attempt ${attempt + 1}, ws=${sock.ws?.readyState}, qrSeen=${Boolean(entry.qrSeenAt)}`);
-            entry.code = await Promise.race([
-              sock.requestPairingCode(number),
-              new Promise((_, reject) => setTimeout(() => reject(new Error('Pairing code request timed out')), 20000)),
-            ]);
-            entry.status = 'code_ready';
-            entry.lastPairError = null;
-            console.log(`[pair] code ready for ${number.slice(-4)}`);
-            break;
-          } catch (e) {
-            lastError = e;
-            console.error(`[pair] code attempt ${attempt + 1} failed for ${number.slice(-4)}: ${e?.message || e}`);
-          }
-        }
-        if (!entry.code && entry.status !== 'online') {
-          entry.status = 'pair_failed';
-          entry.lastPairError = lastError?.message || 'WhatsApp did not return a pairing code.';
-          throw new Error(entry.lastPairError);
-        }
+        // requestPairingCode: wait for the QR event (not 'connecting').
+        // Request the code ONCE per socket — re-requesting on the same
+        // socket invalidates earlier codes and can trigger WhatsApp's
+        // "Couldn't link device" / code limit. On failure the outer
+        // catch retries with a fresh socket + clean creds.
+        await Promise.race([entry._readyPromise, new Promise((r) => setTimeout(r, 10000))]);
+        if (entry.sock !== sock) throw new Error(entry.lastPairError || 'Connection closed before pairing code.');
+        await new Promise((r) => setTimeout(r, 500));
+        logEvent('info', `requesting pairing code for …${tail4(number)} ws=${sock.ws?.readyState} qrSeen=${Boolean(entry.qrSeenAt)} identity=${(entry.browserIdentity || []).join('/')}`, { number: tail4(number) });
+        entry.code = await Promise.race([
+          sock.requestPairingCode(number),
+          new Promise((_, reject) => setTimeout(() => reject(new Error('Pairing code request timed out')), 20000)),
+        ]);
+        entry.status = 'code_ready';
+        entry.lastPairError = null;
+        entry.pairExpiresAt = Date.now() + PAIR_TTL_MS; // 10-min entry window starts at issuance
+        logEvent('info', `pairing code ready for …${tail4(number)} (valid 10 min, socket kept open)`, { number: tail4(number) });
+        startPairHeartbeat(number, entry);
       }
     }
     return entry;
@@ -541,13 +634,16 @@ async function startSession(number, { requestCode = false, requestQr = false, br
       entry.lastPairError = e?.message || String(e);
       entry.reconnect?.stop();
       closeEntrySocket(entry);
-      if (!isRegistered(number)) sessions.delete(number); // free the slot
+      if (!isRegistered(number) && entry.pairExpiresAt < Date.now()) sessions.delete(number); // free slot unless auto-restart pending
       console.error(`[pair] failed for ${number.slice(-4)}: ${entry.lastPairError}`);
-      if (pairRetry < 1 && /408|connection closed|closed the pairing/i.test(entry.lastPairError || '')) {
-        console.log(`[pair] retrying fresh socket for ${number.slice(-4)}`);
+      if (pairRetry < 2 && /408|401|connection closed|closed the pairing|timed out|not open/i.test(entry.lastPairError || '')) {
+        logEvent('info', `retrying fresh socket+clean creds for …${tail4(number)} (retry ${pairRetry + 1}/2)`, { number: tail4(number) });
+        clearAuthDir(path.join(sessionDir(number), 'auth'));
+        entry.starting = null; // avoid awaiting our own promise in recursion
         await new Promise((r) => setTimeout(r, 2000));
         return startSession(number, { requestCode, requestQr, browserIdentity, pairRetry: pairRetry + 1 });
       }
+      if (!isRegistered(number)) sessions.delete(number); // retries exhausted: free the slot, no dead code held
     } else {
       entry.status = 'reconnecting';
       if (!shuttingDown) entry.reconnect.schedule();
@@ -589,6 +685,7 @@ const watchdog = setInterval(() => {
   const now = Date.now();
   for (const [number, entry] of sessions) {
     if (entry.status === LOGGED_OUT) continue; // waits for owner to re-pair
+    if (['code_ready', 'qr_ready'].includes(entry.status) && entry.pairExpiresAt > now) continue; // user entering code
     if (entry.starting || entry.reconnect?.pending) continue;
     const wsState = entry.sock?.ws?.readyState; // 1 = OPEN
     const stale = now - (entry.lastEventAt || 0) > 10 * 60 * 1000;
@@ -605,7 +702,10 @@ const watchdog = setInterval(() => {
 watchdog.unref?.();
 
 function pairedNumbers() {
-  const set = new Set([...Object.keys(registry), ...registeredNumbers()]);
+  const set = new Set(registeredNumbers());
+  for (const [number, v] of Object.entries(registry)) {
+    if (v.pairedAt && [LOGGED_OUT, 'online'].includes(v.status)) set.add(number);
+  }
   for (const [number, entry] of sessions) if (entry.status === 'online') set.add(number);
   return set;
 }
@@ -955,7 +1055,7 @@ app.get('/api/dashboard', async (req, res) => {
   return res.json({ user: { login: user.login, name: user.name, avatar: user.avatar }, sessions: all });
 });
 
-const SETTING_KEYS = ['mode','autoread','autotypingGc','autotypingPrivate','alwaysOnlineGc','alwaysOnlinePrivate','antideleteGc','antideletePrivate','anticall','bluetickGc','bluetickPrivate','receiptWatch'];
+const SETTING_KEYS = ['mode','ghost','autoread','autotypingGc','autotypingPrivate','alwaysOnlineGc','alwaysOnlinePrivate','antideleteGc','antideletePrivate','anticall','bluetickGc','bluetickPrivate','receiptWatch'];
 function ownedEntry(user, number) {
   if (!ownsNumber(user, number)) return null;
   let entry = sessions.get(number);
@@ -992,7 +1092,7 @@ app.post('/api/settings', async (req, res) => {
   const entry = ownedEntry(user, number);
   if (!entry) return res.status(403).json({ error: 'That bot does not belong to your GitHub account.' });
   const incoming = req.body?.settings || {};
-  const premiumKeys = ['bluetickGc','bluetickPrivate','receiptWatch'];
+  const premiumKeys = ['bluetickGc','bluetickPrivate','receiptWatch','ghost'];
   const isPrem = publicSettings(entry, number).premium;
   for (const key of SETTING_KEYS) {
     if (!Object.hasOwn(incoming, key)) continue;
@@ -1001,9 +1101,10 @@ app.post('/api/settings', async (req, res) => {
       entry.settings.mode = incoming.mode;
     } else {
       if (premiumKeys.includes(key) && incoming[key] && !isPrem) {
-        return res.status(402).json({ error: 'Blue tick / receipt watch are premium features. Redeem a premium code first.', code: 'premium_required' });
+        return res.status(402).json({ error: 'Ghost mode / blue tick / receipt watch are premium features (₦1,000/30 days, ₦2,500/90 days, ₦7,500 lifetime — OPay 9150984798, Mubarak Ibrahim). Redeem a premium code first.', code: 'premium_required' });
       }
-      entry.settings[key] = Boolean(incoming[key]);
+      if (key === 'ghost') setGhost(entry.settings, Boolean(incoming[key]));
+      else entry.settings[key] = Boolean(incoming[key]);
     }
   }
   if (entry._settingsOnly) entry.flushSync?.(); else entry.save?.();
@@ -1182,7 +1283,8 @@ app.post('/pair', async (req, res) => {
 
   try {
     if (existing?.status === LOGGED_OUT || registry[number]?.status === LOGGED_OUT) {
-      clearAuthDir(path.join(sessionDir(number), 'auth')); // dead creds only, data kept
+      const removed = clearAuthDir(path.join(sessionDir(number), 'auth')); // dead creds only, data kept
+      logEvent('info', `cleared ${removed} logged-out auth file(s) for …${tail4(number)} before fresh pairing`, { number: tail4(number) });
       if (existing) existing.status = 'connecting';
     }
     saveIdentity(number, browserIdentity);
@@ -1242,7 +1344,9 @@ app.get('/status', async (req, res) => {
   const token = String(req.query.token || '');
   for (const entry of sessions.values()) {
     if (entry.pairToken && entry.pairToken === token) {
-      return res.json({ status: entry.status, qr: entry.status === 'qr_ready' ? entry.qrDataUrl : null, qrUpdatedAt: entry.qrUpdatedAt || null });
+      return res.json({ status: entry.status, code: entry.status === 'code_ready' ? entry.code : null,
+        qr: entry.status === 'qr_ready' ? entry.qrDataUrl : null, qrUpdatedAt: entry.qrUpdatedAt || null,
+        expiresInSeconds: Math.max(0, Math.ceil((entry.pairExpiresAt - Date.now()) / 1000)) });
     }
   }
   return res.status(404).json({ status: 'expired' });
@@ -1270,6 +1374,12 @@ app.get('/admin/sessions', requireAdmin, (req, res) => {
   res.json({ sessions: list });
 });
 
+app.get('/api/logs', requireAdmin, (req, res) => {
+  const limit = Math.min(300, Math.max(1, parseInt(req.query.limit || '100', 10) || 100));
+  res.json({ logs: logRing.slice(-limit) });
+});
+app.get('/admin/logs', requireAdmin, (req, res) => res.json({ logs: logRing.slice(-100) }));
+
 app.delete('/admin/sessions/:number', requireAdmin, (req, res) => {
   const number = String(req.params.number).replace(/\D/g, '');
   stopSession(number);
@@ -1294,6 +1404,8 @@ setInterval(() => {
     if (entry.status !== 'online' && entry.status !== LOGGED_OUT
         && entry.pairExpiresAt && entry.pairExpiresAt < now && !isRegistered(number)) {
       entry.reconnect?.stop();
+      if (entry.pairHeartbeat) { clearInterval(entry.pairHeartbeat); entry.pairHeartbeat = null; }
+      logEvent('info', `pairing window expired unused for …${tail4(number)}, clearing stale auth`, { number: tail4(number) });
       closeEntrySocket(entry);
       sessions.delete(number);
       if (registry[number] && !registry[number].pairedAt) { delete registry[number]; saveRegistry(); }
