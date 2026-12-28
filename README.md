@@ -2,20 +2,40 @@
 
 ![NBA JASPER BOT](assets/menu-banner.webp)
 
-**v3.0.0 — 388 Commands Edition** 🔥 388 commands · Naruto/Itachi banner menu · anime reactions · maker & audio effects · guided store orders · group protection · economy & levels · AI tools · premium · easy pairing server
+**v3.0.0 — 392 Commands Edition** 🔥 392 commands · Naruto/Itachi banner menu · anime reactions · maker & audio effects · guided store orders · group protection · economy & levels · AI tools · premium · easy pairing server
 
 Original WhatsApp MD-style bot for **NBA JASPER TECH STORE** — `.menu` with categories, store prices, group tools, games, fun, tools and owner controls.
 
 **Owner:** NBAJASPER · **Store:** https://nba-jasper-tech-store.neocities.org/ · **TikTok:** @nba_jasper
 
-## 🚀 Easiest way: pairing site (enter number → get code → bot online)
+## 🚀 Easiest way: pairing site (GitHub sign-in → number → code → bot online)
 
 No Session ID, no zip, no setup for users. The owner deploys the pairing server once and shares the link:
 
-1. User opens the pairing page and enters their WhatsApp number with country code.
-2. The page shows an 8-character pairing code.
-3. User enters it in WhatsApp → Settings → Linked devices → Link a device → **Link with phone number**.
-4. Done — the bot stays online on the server. Send `.menu` in WhatsApp and it replies immediately.
+1. User opens the pairing page and taps **Get pairing code**.
+2. User signs in with their **GitHub account** (only the GitHub username is read, to link the session to them).
+3. User enters their WhatsApp number with country code and the page shows an 8-character pairing code.
+4. User enters it in WhatsApp → Settings → Linked devices → Link a device → **Link with phone number**.
+5. Done — the bot starts working automatically and stays online on the server. Send `.menu` in WhatsApp and it replies immediately.
+
+The site has a dashboard where each user sees their own paired sessions and can disconnect them, plus public stats (bots online, 392 commands — phone numbers are never shown publicly).
+
+### Set up GitHub sign-in (owner, one time)
+
+1. On GitHub go to **Settings → Developer settings → OAuth Apps → New OAuth App**.
+2. **Application name:** NBA JASPER BOT · **Homepage URL:** your pairing site address, e.g. `https://pair.example.com`
+3. **Authorization callback URL:** `https://pair.example.com/auth/github/callback` (use your real domain; for local testing use `http://localhost:3000/auth/github/callback`).
+4. Register the app, copy the **Client ID**, then generate and copy a **Client secret**.
+5. Set these environment variables on the server (never commit them):
+
+```bash
+GITHUB_CLIENT_ID=your-client-id
+GITHUB_CLIENT_SECRET=your-client-secret
+SESSION_SECRET=a-long-random-secret-you-make-up
+PUBLIC_URL=https://pair.example.com
+```
+
+`PUBLIC_URL` must match the domain in the callback URL, with no trailing slash. If these are not set, the site shows a clear "GitHub sign-in is not set up yet" message and pairing stays closed. For owner local testing only, `ALLOW_GUEST_PAIRING=1` allows pairing without GitHub login — never enable it on a public server.
 
 ### Run the pairing server (owner)
 
@@ -24,9 +44,9 @@ npm install
 npm run pair        # uses PORT env, default 3000
 ```
 
-Environment variables: `PORT`, `MAX_SESSIONS` (default 20), `ADMIN_TOKEN` (secret, for listing/removing sessions).
+Environment variables: `PORT`, `MAX_SESSIONS` (default 20), `ADMIN_TOKEN` (secret, for listing/removing sessions), plus the GitHub variables above.
 
-Deploy it once on a panel/VPS that stays online (for example a free [Bot-Hosting](https://bot-hosting.net/whatsapp-bot-hosting) Node deployment, renewing the free plan every 4 days), share the link, and users just pair. Paired sessions are stored in `pairing/sessions/<number>/` (gitignored) and auto-resume when the server restarts. Each paired user owns their instance (private mode by default, they are the owner of their bot).
+Deploy it once on a panel/VPS that stays online (for example a free [Bot-Hosting](https://bot-hosting.net/whatsapp-bot-hosting) Node deployment, renewing the free plan every 4 days), share the link, and users just pair. Paired sessions are stored in `pairing/sessions/<number>/` (gitignored), the number → GitHub username link is kept in `pairing/registry.json` (also gitignored), and sessions auto-resume when the server restarts. A number already paired under one GitHub account cannot be taken over by another account. Each paired user owns their instance (private mode by default, they are the owner of their bot).
 
 **Resources:** every online session uses RAM. A free 256MB panel only fits a few users — use a bigger server for many users and raise `MAX_SESSIONS`.
 
@@ -120,13 +140,13 @@ pm2 save
 
 Store prices and accounts are in `config.js` + `lib/store.js` — edit there when prices change.
 
-## Commands (388)
+## Commands (392)
 
 Type `.menu` to see everything in one straight list: the Naruto/Itachi anime legends banner image first, then every category and every command in order — no numbering and no reply-with-a-number step, just type the command you want. `.menu2` sends the same full list as text only. The list is sent in a few consecutive messages because WhatsApp limits message length.
 
 - **GENERAL (25):** `.menu .ping .uptime .owner .joke .fact .quote .8ball .weather .jid .pair .script .menu2 .version .mypremium .support .donate .deploy .tutorial .faq .changelog .groupid .botinfo .commandcount .privacy`
 - **STORE (21):** `.store .sensitivity .rank .diamonds .data .gear .website .pay .order .cancelorder .myorder .prices .promo .referral .carry1st .jforce .uidcheck .starcalc .datacalc .contact .delivery`
-- **GROUP (41):** `.groupinfo .admins .adminbadge .tagall .hidetag .promote .demote .kick .grouplink .antilink .welcome .antispam .antibadword .antiparentabuse .parentwarns .resetparentwarn .antifight .goodbye .setwelcome .setgoodbye .warn .warnings .resetwarn .groupstats .mute .unmute .setgname .setgdesc .resetlink .antitag .rules .setrules .poll .vote .addmember .setgicon .membercount .tagadmins .online .delmessage .slowmode`
+- **GROUP (45):** `.groupinfo .admins .adminbadge .myrank .ranks .topmembers .setjoindate .tagall .hidetag .promote .demote .kick .grouplink .antilink .welcome .antispam .antibadword .antiparentabuse .parentwarns .resetparentwarn .antifight .goodbye .setwelcome .setgoodbye .warn .warnings .resetwarn .groupstats .mute .unmute .setgname .setgdesc .resetlink .antitag .rules .setrules .poll .vote .addmember .setgicon .membercount .tagadmins .online .delmessage .slowmode`
 - **FUN (38):** `.truth .dare .compliment .pickup .wyr .nhie .ship .character .meme .pokemon .insult .flirt .shayari .advice .roast .praise .handsome .beautiful .smart .cool .cute .legendcheck .couple .checkme .tod .riddle .readmore .say .echo .husbu .dadjoke .pun .lovecheck .luck .mood .gamertag .caption .hashtag`
 - **GAMES (27):** `.rps .quiz .tictactoe .hangman .math .trivia .dice .coinflip .slots .casino .guessnumber .scramble .anagram .memory .minesweeper .connect4 .dino .snake .puzzle .reaction .typingtest .blackjack .roulette .lottery .wheel .higherlower .capitals`
 - **ANIMALS (16):** `.cat .dog .fox .panda .bird .koala .raccoon .kangaroo .whale .lion .tiger .elephant .monkey .rabbit .frog .penguin`
@@ -147,6 +167,8 @@ Free users get 3 `.imagine` and 3 `.logo` per day; premium is unlimited. Premium
 **Welcome/goodbye:** ON by default in groups. When a member joins, the bot welcomes them tagging @user with the group name and a rules hint; when a member leaves or is removed, the bot notifies the group tagging @user. Admins can turn them off separately with `.welcome off` / `.goodbye off` (back on with `.welcome on` / `.goodbye on`) and set custom texts with `.setwelcome <text>` / `.setgoodbye <text>` using `@user` and `@group` placeholders.
 
 **Admin badge:** `.adminbadge on/off/status` is ON by default in groups (admin/owner only). When ON, the group creator gets 👑 and other admins get 🛡️ after their tag in bot messages — welcome/goodbye, `.online` list, `.admins`, `.tagadmins`, anti-fight/anti-parent-abuse warnings and `.groupstats`. Turn it off with `.adminbadge off` for plain tags.
+
+**Member rank:** Members earn a rank from how long they have been in the group — 🌱 Newcomer (0–6 days), ⭐ Member (7–29), 🔥 Regular (30–89), 🎖️ Veteran (90–179), 💎 Elite (180–364), 🏆 Legend (365+). Join dates are recorded when a member joins; for members already in the group, the first message the bot sees is recorded as an estimated first-seen date. Check with `.myrank` or `.rank @user` in a group (plain `.rank` still shows the store Rank Up Deal), see all tiers with `.ranks`, and the longest-serving members with `.topmembers` (alias `.oldestmembers`). Admins can correct a date with `.setjoindate @user YYYY-MM-DD`. Rank emoji also shows in the `.online` list and welcome messages.
 
 **Who is online?** In a group, anyone can ask **"who dey online"** (also "who is online", "who's online", "who online" — no prefix needed) or use `.online` (aliases `.whoonline`, `.onlinemembers`, `.onlinecount`), and the bot replies with the members it currently knows are online, plus a separate typing list when someone is typing. This is based on WhatsApp presence updates the bot subscribes to for group members, so it is best-effort: only members whose WhatsApp shows presence can be listed, and if no presence has been seen yet the bot says so and asks you to try again shortly. Replies are rate-limited to once per group every 30 seconds, and the phrase follows the bot mode like a command (private mode = owner only, public mode = everyone).
 

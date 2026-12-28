@@ -5,3 +5,4 @@ data/
 *.log
 .DS_Store
 pairing/sessions/
+pairing/registry.json
