@@ -48,9 +48,19 @@ function loadInstanceSettings(number) {
   } catch { /* fresh instance */ }
   // Each paired user owns their instance; private mode by default.
   if (!settings.mode) settings.mode = 'private';
+  // Debounced async save: settings are in memory, disk writes coalesce
+  // within 1 second and never block a command reply.
+  let saveTimer = null;
   const save = () => {
-    fs.mkdirSync(sessionDir(number), { recursive: true });
-    fs.writeFileSync(file, JSON.stringify(settings, null, 2));
+    if (saveTimer) return;
+    saveTimer = setTimeout(async () => {
+      saveTimer = null;
+      try {
+        await fs.promises.mkdir(sessionDir(number), { recursive: true });
+        await fs.promises.writeFile(file, JSON.stringify(settings, null, 2));
+      } catch { /* ignore */ }
+    }, 1000);
+    saveTimer.unref?.();
   };
   return { settings, save };
 }
