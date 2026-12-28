@@ -76,6 +76,6 @@ export function menuText(startedAt, mode) {
 
 ${sections.join('\n\n')}
 
-💬 Type any command directly. For details: ${p}info <command> (e.g. ${p}info store)`;
+💬 Type any command directly. For details: ${p}info <command> (e.g. ${p}info store)${config.channelLink ? `\n📣 Updates channel: ${config.channelLink}` : ''}`;
   return hit.full;
 }

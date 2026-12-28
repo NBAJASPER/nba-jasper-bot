@@ -45,6 +45,8 @@ export default [
     if (!found) return ctx.reply(`ℹ️ No command called .${name}. Type .menu to see all commands.`);
     return ctx.reply(`ℹ️ *.${found.name}*\n📂 Category: ${found.category}\n📝 ${found.desc}${found.aliases?.length ? `\n🔁 Aliases: ${found.aliases.map((a) => '.' + a).join(', ')}` : ''}`);
   }),
+  cmd('channel', ['updates', 'follow'], 'GENERAL', 'Official WhatsApp updates channel', async (ctx) =>
+    ctx.reply(config.channelLink ? `📣 *NBA JASPER BOT Updates*\nJoin the official channel for new commands and announcements:\n${config.channelLink}` : '📣 Official updates channel coming soon.')),
   cmd('menu2', ['textmenu'], 'GENERAL', 'Text-only menu', async (ctx) => ctx.showMenu(true)),
   cmd('version', ['ver'], 'GENERAL', 'Bot version', async (ctx) =>
     ctx.reply(`🤖 *${ctx.settings.botName || config.botName}* v3.0.0 — 380 Commands Edition 🔥\nType ${ctx.prefix}menu to explore.`)),
