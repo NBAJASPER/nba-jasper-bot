@@ -8,7 +8,7 @@
     "sharp": "^0.33.5",
     "express": "^4.21.2"
   },
-  "description": "NBA JASPER BOT v3 - 383-command WhatsApp MD-style bot with store orders, anime reactions, maker/audio tools, economy, premium and easy pairing server",
+  "description": "NBA JASPER BOT v3 - 386-command WhatsApp MD-style bot with store orders, anime reactions, maker/audio tools, economy, premium and easy pairing server",
   "engines": {
     "node": ">=18"
   },

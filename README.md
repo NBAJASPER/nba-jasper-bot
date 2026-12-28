@@ -2,7 +2,7 @@
 
 ![NBA JASPER BOT](assets/menu-banner.webp)
 
-**v3.0.0 — 383 Commands Edition** 🔥 383 commands · Naruto/Itachi banner menu · anime reactions · maker & audio effects · guided store orders · group protection · economy & levels · AI tools · premium · easy pairing server
+**v3.0.0 — 386 Commands Edition** 🔥 386 commands · Naruto/Itachi banner menu · anime reactions · maker & audio effects · guided store orders · group protection · economy & levels · AI tools · premium · easy pairing server
 
 Original WhatsApp MD-style bot for **NBA JASPER TECH STORE** — `.menu` with categories, store prices, group tools, games, fun, tools and owner controls.
 
@@ -120,7 +120,7 @@ pm2 save
 
 Store prices and accounts are in `config.js` + `lib/store.js` — edit there when prices change.
 
-## Commands (383)
+## Commands (386)
 
 Type `.menu` to see everything in one straight list: the Naruto/Itachi anime legends banner image first, then every category and every command in order — no numbering and no reply-with-a-number step, just type the command you want. `.menu2` sends the same full list as text only. The list is sent in a few consecutive messages because WhatsApp limits message length.
 
@@ -137,15 +137,28 @@ Type `.menu` to see everything in one straight list: the Naruto/Itachi anime leg
 - **MEDIA (14):** `.play .tiktok .songsearch .movieinfo .animesearch .mangasearch .wallpaper .imagesearch .ytsearch .news .football .pinterest .tiktokinfo .iginfo`
 - **MAKER (19):** `.logoneon .logofire .logoice .logogold .logopurple .brat .qc .wanted .jail .triggered .wasted .circlecrop .blurimg .grayimg .invertimg .sepiaimg .resizeimg .rotateimg .flipimg`
 - **AUDIO (10):** `.bass .nightcore .slowed .reverb .echoaudio .robotvoice .chipmunk .deepvoice .fastaudio .reverseaudio`
-- **PREMIUM (19):** `.premium .redeem .removebg .toanime .ocr .aipro .setreply .listreply .delreply .schedule .custommenu .save .saved .delsaved .ffcoach .pricealert .premiumsticker .voice .translatevoice`
-- **OWNER (28):** `.autostatus .autobio .alwaysonline .maintenance .setpp .block .unblock .joingroup .leavegroup .backup .mode .autoread .autotyping .anticall .restart .broadcast .settings .autoreply .premiumlist .addpremium .delpremium .ban .unban .blocklist .stats .setbotname .setprefix .gencode`
+- **PREMIUM (21):** `.premium .bluetick .receiptwatch .redeem .removebg .toanime .ocr .aipro .setreply .listreply .delreply .schedule .custommenu .save .saved .delsaved .ffcoach .pricealert .premiumsticker .voice .translatevoice`
+- **OWNER (29):** `.antidelete .autostatus .autobio .alwaysonline .maintenance .setpp .block .unblock .joingroup .leavegroup .backup .mode .autoread .autotyping .anticall .restart .broadcast .settings .autoreply .premiumlist .addpremium .delpremium .ban .unban .blocklist .stats .setbotname .setprefix .gencode`
 
 Free users get 3 `.imagine` and 3 `.logo` per day; premium is unlimited. Premium-only commands are listed under PREMIUM above. Group admin commands require the bot to be a group admin, and only admins/the owner can use them. Three warnings (`.warn`) removes a member. With `.antiparentabuse on`, anyone who abuses another person's parents is warned automatically (message deleted when the bot is admin); 3 parent-abuse warnings removes the member. Check with `.parentwarns @user`, reset with `.resetparentwarn @user`.
 
 
+## ⌨️ Presence: autotyping, always online & blue tick
+
+Owner-only toggles, separately for **group chat (gc)** and **private chat**:
+
+- `.autotyping on/off` — both chat types · `.autotyping gc on/off` — groups only · `.autotyping private on/off` — private only (aliases: `group`, `dm`, `pc`) · `.autotyping status`
+- `.alwaysonline on/off` — both · `.alwaysonline gc on/off` · `.alwaysonline private on/off` · `.alwaysonline status`
+- `.bluetick on/off` — both · `.bluetick gc on/off` · `.bluetick private on/off` · `.bluetick status` (aliases `.autoreadblue`, `.readreceipts`) — **premium feature**: free users get the premium offer; the owner and premium users can toggle it. When on, incoming messages in that chat type are marked read, so the sender sees blue ticks. When off, the bot does not mark them read.
+- `.receiptwatch on/off` · `.receiptwatch status` — **premium feature**: the bot listens for delivered/read receipt events on your sent messages and alerts you privately when a message is delivered or seen, even if you keep your own read receipts off. **Best effort only, not a guaranteed bypass:** WhatsApp may simply not send read events when read receipts are off, so some (or all) read alerts may never arrive.
+
+- `.antidelete on/off` — both · `.antidelete gc on/off` · `.antidelete private on/off` · `.antidelete status` (alias `.antidel`) — **owner feature**: when someone deletes a message for everyone in an enabled chat type, the bot forwards the recovered text and media (pictures, videos, audio/voice notes, stickers and documents) privately to the owner (never back into the group). Only messages received while the bot is online, anti-delete is on for that chat type, and still in the in-memory cache (last 500 messages / 24 hours, media up to 16MB per file) can be recovered; messages sent while the bot was offline, view-once media, and your own deleted messages are not recovered.
+
+Notes: autotyping shows "typing…" before the bot replies in the enabled chat type. WhatsApp "online" presence is global, not per chat, so always-online is best-effort — the bot sends "available" when a message arrives from an enabled chat type and keeps a heartbeat while either toggle is on. Blue tick interacts with the older global `.autoread`: if `.autoread` is ON, everything is marked read regardless of the bluetick toggles; turn `.autoread` off if you only want blue ticks in one chat type.
+
 ## 👑 Premium
 
-Premium unlocks outstanding features: unlimited AI images and HD logos, background remover, anime style, OCR, Pro AI, Free Fire coach plans, business keyword auto-replies, scheduled messages, custom menu, saved vault, price alerts, premium stickers and multi-voice TTS.
+Premium unlocks outstanding features: unlimited AI images and HD logos, background remover, anime style, OCR, Pro AI, Free Fire coach plans, business keyword auto-replies, scheduled messages, custom menu, saved vault, price alerts, premium stickers, multi-voice TTS and blue-tick read receipts and receipt-watch delivered/read alerts (best effort — WhatsApp may not send read events when read receipts are off, so alerts are not guaranteed).
 
 **Pricing:** ₦1,000 / 30 days · ₦2,500 / 90 days · ₦7,500 lifetime.
 
