@@ -6,7 +6,7 @@
 
 Original WhatsApp MD-style bot for **NBA JASPER TECH STORE** — `.menu` with categories, store prices, group tools, games, fun, tools and owner controls.
 
-**Owner:** NBAJASPER · **Store:** https://nba-jasper-tech-store.neocities.org/ · **TikTok:** @nba_jasper
+**Owner:** NBAJASPER · **Website:** https://nbajasper.github.io/nba-jasper-bot/ · **Store:** https://nba-jasper-tech-store.neocities.org/ · **TikTok:** @nba_jasper
 
 ## 🚀 Get your bot online in 1 minute
 
@@ -26,7 +26,7 @@ Original WhatsApp MD-style bot for **NBA JASPER TECH STORE** — `.menu` with ca
 - **Bot-Hosting free panel:** free Node.js deployment (256MB, renew every 4 days) — good for testing / a few users.
 - **Solare VPS:** a free/cheap VPS (for example Solare, paid with Sun from daily check-ins/redeem codes) fits many more paired users than a free panel. Install Node.js 18+, clone this repo, set env vars, run `npm install && npm run pair`, keep it awake with a process manager (for example `pm2`).
 - **PC / Termux / any VPS:** `git clone https://github.com/NBAJASPER/nba-jasper-bot.git && cd nba-jasper-bot && npm install && npm run pair` for the pairing site, or `npm start` for a single bot.
-- **GitHub:** fork/star the repo: https://github.com/NBAJASPER/nba-jasper-bot — landing page in [`docs/`](docs/index.html) works on GitHub Pages (Settings → Pages → deploy from branch, `/docs` folder).
+- **GitHub:** fork/star the repo: https://github.com/NBAJASPER/nba-jasper-bot — landing page live at https://nbajasper.github.io/nba-jasper-bot/ (source in [`docs/`](docs/index.html), GitHub Pages from the `/docs` folder).
 
 > ⚠️ Unofficial bot — WhatsApp can ban paired numbers. Test with a spare number first, and only pair on a pairing site you trust.
 
