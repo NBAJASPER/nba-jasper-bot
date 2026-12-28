@@ -20,7 +20,7 @@ const logger = pino({ level: 'silent' });
 const lastCommandAt = new Map();
 // reply-with-number menu state: sender -> expiry time
 const pendingMenu = new Map();
-// ids of messages bot sent, so e no reply itself
+// ids of messages the bot sent, so it does not reply to itself
 const sentIds = new Set();
 
 const mode = () => settings.mode || config.mode;
@@ -60,9 +60,9 @@ async function startBot() {
       try {
         const code = await sock.requestPairingCode(config.pairingNumber);
         console.log(`\n🔗 Pairing code for ${config.pairingNumber}: ${code}`);
-        console.log('Enter am for WhatsApp → Linked devices → Link a device → Link with phone number.\n');
+        console.log('Enter it in WhatsApp → Linked devices → Link a device → Link with phone number.\n');
       } catch (e) {
-        console.error('Pairing code fail, use QR instead:', e.message);
+        console.error('Pairing code failed, use QR instead:', e.message);
       }
     }, 3000);
   }
@@ -84,7 +84,7 @@ async function startBot() {
         console.log('🚪 Logged out. Delete ./session folder, then start again to pair fresh.');
         process.exit(0);
       }
-      console.log('🔌 Connection close, reconnecting in 5s...');
+      console.log('🔌 Connection closed, reconnecting in 5s...');
       setTimeout(startBot, 5000);
     }
   });
@@ -113,7 +113,7 @@ async function startBot() {
       }
       if (action === 'remove' && g.goodbye) {
         for (const p of participants) {
-          await sock.sendMessage(id, { text: `👋 @${numberOf(p)} don leave. Bye bye!`, mentions: [p] });
+          await sock.sendMessage(id, { text: `👋 @${numberOf(p)} has left. Goodbye!`, mentions: [p] });
         }
       }
     } catch { /* ignore */ }
@@ -158,7 +158,7 @@ async function handleMessage(sock, msg) {
       const botId = sock.user?.id?.replace(/:\d+@/, '@');
       if (admins.includes(botId) && !admins.includes(sender) && !isOwner) {
         await sock.sendMessage(jid, { delete: msg.key });
-        await sock.sendMessage(jid, { text: `⚠️ @${numberOf(sender)} link no allowed for this group.`, mentions: [sender] });
+        await sock.sendMessage(jid, { text: `⚠️ @${numberOf(sender)} links are not allowed in this group.`, mentions: [sender] });
         return;
       }
     } catch { /* ignore */ }
@@ -187,7 +187,7 @@ async function handleMessage(sock, msg) {
   const m = mode();
   if (m === 'self' && !fromMe) return;
   if (m === 'private' && !isOwner) return;
-  if (fromMe && m === 'public' && !isOwner) return; // bot number no be owner for public: ignore own msgs
+  if (fromMe && m === 'public' && !isOwner) return; // in public mode, if the bot number is not the owner, ignore its own messages
 
   // reply-with-number after .menu
   if (/^\d{1,2}$/.test(text) && (pendingMenu.get(sender) || 0) > Date.now()) {
@@ -216,14 +216,14 @@ async function handleMessage(sock, msg) {
   ctx.text = args.join(' ');
   ctx.command = commandName;
 
-  if (command.ownerOnly && !isOwner) return reply('👑 Na only owner fit use this command.');
-  if (command.groupOnly && !isGroup) return reply('👥 This command na for group only.');
+  if (command.ownerOnly && !isOwner) return reply('👑 Only the owner can use this command.');
+  if (command.groupOnly && !isGroup) return reply('👥 This command is for groups only.');
 
   await command.run(ctx);
 }
 
 console.log(`🤖 Starting ${config.botName}...`);
 startBot().catch((e) => {
-  console.error('Bot fail to start:', e);
+  console.error('Bot failed to start:', e);
   process.exit(1);
 });
