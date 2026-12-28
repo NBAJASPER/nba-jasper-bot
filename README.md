@@ -2,11 +2,33 @@
 
 ![NBA JASPER BOT](assets/menu-banner.webp)
 
-**v3.0.0 — 392 Commands Edition** 🔥 392 commands · Naruto/Itachi banner menu · anime reactions · maker & audio effects · guided store orders · group protection · economy & levels · AI tools · premium · easy pairing server
+**v3.0.0 — 395 Commands Edition** 🔥 395 commands · Naruto/Itachi banner menu · anime reactions · maker & audio effects · guided store orders · group protection · economy & levels · AI tools · premium · easy pairing server
 
 Original WhatsApp MD-style bot for **NBA JASPER TECH STORE** — `.menu` with categories, store prices, group tools, games, fun, tools and owner controls.
 
 **Owner:** NBAJASPER · **Store:** https://nba-jasper-tech-store.neocities.org/ · **TikTok:** @nba_jasper
+
+## 🚀 Get your bot online in 1 minute
+
+**No Session ID. No zip. No stress.**
+
+1. **Open the pairing site:** [👉 Get pairing code](https://pair.example.com) *(owner: replace `https://pair.example.com` with your live pairing link / `PUBLIC_URL`)*
+2. **Sign in with GitHub**, then enter your WhatsApp number with country code.
+3. **Enter the pairing code** in WhatsApp → Settings → Linked devices → Link a device → **Link with phone number**. Done — your bot is online. Send `.menu` to see all commands.
+
+### Deploy options
+
+[![Get pairing code](https://img.shields.io/badge/🔗_Get_pairing_code-Open_pairing_site-e8c476?style=for-the-badge)](https://pair.example.com)
+[![Deploy on Bot-Hosting](https://img.shields.io/badge/🚀_Deploy-Bot--Hosting_free_panel-2ea44f?style=for-the-badge)](https://bot-hosting.net/whatsapp-bot-hosting)
+[![GitHub repo](https://img.shields.io/badge/⭐_GitHub-NBAJASPER%2Fnba--jasper--bot-181717?style=for-the-badge&logo=github)](https://github.com/NBAJASPER/nba-jasper-bot)
+
+- **Pairing site (easiest for users):** owner deploys once, everybody pairs with GitHub + number + code. Setup below.
+- **Bot-Hosting free panel:** free Node.js deployment (256MB, renew every 4 days) — good for testing / a few users.
+- **Solare VPS:** a free/cheap VPS (for example Solare, paid with Sun from daily check-ins/redeem codes) fits many more paired users than a free panel. Install Node.js 18+, clone this repo, set env vars, run `npm install && npm run pair`, keep it awake with a process manager (for example `pm2`).
+- **PC / Termux / any VPS:** `git clone https://github.com/NBAJASPER/nba-jasper-bot.git && cd nba-jasper-bot && npm install && npm run pair` for the pairing site, or `npm start` for a single bot.
+- **GitHub:** fork/star the repo: https://github.com/NBAJASPER/nba-jasper-bot — landing page in [`docs/`](docs/index.html) works on GitHub Pages (Settings → Pages → deploy from branch, `/docs` folder).
+
+> ⚠️ Unofficial bot — WhatsApp can ban paired numbers. Test with a spare number first, and only pair on a pairing site you trust.
 
 ## 🚀 Easiest way: pairing site (GitHub sign-in → number → code → bot online)
 
@@ -18,7 +40,7 @@ No Session ID, no zip, no setup for users. The owner deploys the pairing server 
 4. User enters it in WhatsApp → Settings → Linked devices → Link a device → **Link with phone number**.
 5. Done — the bot starts working automatically and stays online on the server. Send `.menu` in WhatsApp and it replies immediately.
 
-The site has a dashboard where each user sees their own paired sessions and can disconnect them, plus public stats (bots online, 392 commands — phone numbers are never shown publicly).
+The site has a dashboard where each user sees their own paired sessions and can disconnect them, plus public stats (bots online, 395 commands — phone numbers are never shown publicly).
 
 ### Set up GitHub sign-in (owner, one time)
 
@@ -140,13 +162,13 @@ pm2 save
 
 Store prices and accounts are in `config.js` + `lib/store.js` — edit there when prices change.
 
-## Commands (392)
+## Commands (395)
 
 Type `.menu` to see everything in one straight list: the Naruto/Itachi anime legends banner image first, then every category and every command in order — no numbering and no reply-with-a-number step, just type the command you want. `.menu2` sends the same full list as text only. The list is sent in a few consecutive messages because WhatsApp limits message length.
 
 - **GENERAL (25):** `.menu .ping .uptime .owner .joke .fact .quote .8ball .weather .jid .pair .script .menu2 .version .mypremium .support .donate .deploy .tutorial .faq .changelog .groupid .botinfo .commandcount .privacy`
 - **STORE (21):** `.store .sensitivity .rank .diamonds .data .gear .website .pay .order .cancelorder .myorder .prices .promo .referral .carry1st .jforce .uidcheck .starcalc .datacalc .contact .delivery`
-- **GROUP (45):** `.groupinfo .admins .adminbadge .myrank .ranks .topmembers .setjoindate .tagall .hidetag .promote .demote .kick .grouplink .antilink .welcome .antispam .antibadword .antiparentabuse .parentwarns .resetparentwarn .antifight .goodbye .setwelcome .setgoodbye .warn .warnings .resetwarn .groupstats .mute .unmute .setgname .setgdesc .resetlink .antitag .rules .setrules .poll .vote .addmember .setgicon .membercount .tagadmins .online .delmessage .slowmode`
+- **GROUP (48):** `.groupinfo .admins .adminbadge .ranktag .settag .deltag .myrank .ranks .topmembers .setjoindate .tagall .hidetag .promote .demote .kick .grouplink .antilink .welcome .antispam .antibadword .antiparentabuse .parentwarns .resetparentwarn .antifight .goodbye .setwelcome .setgoodbye .warn .warnings .resetwarn .groupstats .mute .unmute .setgname .setgdesc .resetlink .antitag .rules .setrules .poll .vote .addmember .setgicon .membercount .tagadmins .online .delmessage .slowmode`
 - **FUN (38):** `.truth .dare .compliment .pickup .wyr .nhie .ship .character .meme .pokemon .insult .flirt .shayari .advice .roast .praise .handsome .beautiful .smart .cool .cute .legendcheck .couple .checkme .tod .riddle .readmore .say .echo .husbu .dadjoke .pun .lovecheck .luck .mood .gamertag .caption .hashtag`
 - **GAMES (27):** `.rps .quiz .tictactoe .hangman .math .trivia .dice .coinflip .slots .casino .guessnumber .scramble .anagram .memory .minesweeper .connect4 .dino .snake .puzzle .reaction .typingtest .blackjack .roulette .lottery .wheel .higherlower .capitals`
 - **ANIMALS (16):** `.cat .dog .fox .panda .bird .koala .raccoon .kangaroo .whale .lion .tiger .elephant .monkey .rabbit .frog .penguin`
@@ -166,9 +188,11 @@ Free users get 3 `.imagine` and 3 `.logo` per day; premium is unlimited. Premium
 
 **Welcome/goodbye:** ON by default in groups. When a member joins, the bot welcomes them tagging @user with the group name and a rules hint; when a member leaves or is removed, the bot notifies the group tagging @user. Admins can turn them off separately with `.welcome off` / `.goodbye off` (back on with `.welcome on` / `.goodbye on`) and set custom texts with `.setwelcome <text>` / `.setgoodbye <text>` using `@user` and `@group` placeholders.
 
-**Admin badge:** `.adminbadge on/off/status` is ON by default in groups (admin/owner only). When ON, the group creator gets 👑 and other admins get 🛡️ after their tag in bot messages — welcome/goodbye, `.online` list, `.admins`, `.tagadmins`, anti-fight/anti-parent-abuse warnings and `.groupstats`. Turn it off with `.adminbadge off` for plain tags.
+**Admin badge:** `.adminbadge on/off/status` is ON by default in groups (admin/owner only). When ON, the group creator gets 👑 and other admins get 🛡️ after their tag in bot messages — welcome/goodbye, `.online` list, `.admins`, `.tagadmins`, anti-fight/anti-parent-abuse warnings and `.groupstats` — and the bot account also shows WhatsApp's **native Admin badge next to its name** in the group (the `Admin` pill beside the name) when it is a group admin. `.adminbadge off` hides the native badge and makes bot-message tags plain again; the member label itself is kept either way.
 
 **Member rank:** Members earn a rank from how long they have been in the group — 🌱 Newcomer (0–6 days), ⭐ Member (7–29), 🔥 Regular (30–89), 🎖️ Veteran (90–179), 💎 Elite (180–364), 🏆 Legend (365+). Join dates are recorded when a member joins; for members already in the group, the first message the bot sees is recorded as an estimated first-seen date. Check with `.myrank` or `.rank @user` in a group (plain `.rank` still shows the store Rank Up Deal), see all tiers with `.ranks`, and the longest-serving members with `.topmembers` (alias `.oldestmembers`). Admins can correct a date with `.setjoindate @user YYYY-MM-DD`. Rank emoji also shows in the `.online` list and welcome messages.
+
+**Native member tag (rank/custom, next to your name):** `.ranktag on/off/status` puts your tenure rank as WhatsApp's native member tag next to your name in the group — e.g. `🏆 Legend` or `⭐ Member` beside your name, with the Admin badge too when `.adminbadge` is on and you are a group admin. The label updates automatically when your rank tier changes. `.settag <text>` sets a custom tag instead (max 30 characters) and `.deltag` removes it; these are owner commands. **Important — member tags are self-only on WhatsApp:** an account can only set the tag/badge for *itself*, so the paired bot sets it for its own owner account and **cannot force tags on other members**. Each member must set their own tag in the group, or pair their own bot and use `.ranktag` there. This uses Baileys `updateMemberLabel`; if the installed Baileys version does not support it, the bot says so cleanly and the tag next to the name is left unchanged (bot-message badges/ranks still work).
 
 **Who is online?** In a group, anyone can ask **"who dey online"** (also "who is online", "who's online", "who online" — no prefix needed) or use `.online` (aliases `.whoonline`, `.onlinemembers`, `.onlinecount`), and the bot replies with the members it currently knows are online, plus a separate typing list when someone is typing. This is based on WhatsApp presence updates the bot subscribes to for group members, so it is best-effort: only members whose WhatsApp shows presence can be listed, and if no presence has been seen yet the bot says so and asks you to try again shortly. Replies are rate-limited to once per group every 30 seconds, and the phrase follows the bot mode like a command (private mode = owner only, public mode = everyone).
 
