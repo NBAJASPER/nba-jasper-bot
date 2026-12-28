@@ -482,7 +482,7 @@ async function startSession(number, { requestCode = false, requestQr = false, br
       ...((requestCode || requestQr) ? { qrTimeout: 5 * 60 * 1000 } : {}),
       retryRequestDelayMs: 1000,
       maxMsgRetryCount: 5,
-      syncFullHistory: true,
+      syncFullHistory: false,
       shouldSyncHistoryMessage: () => true,
       getMessage: async () => undefined,
       generateHighQualityLinkPreview: false,
@@ -731,7 +731,7 @@ const watchdog = setInterval(() => {
       entry.status = 'reconnecting';
       closeEntrySocket(entry);
       entry.reconnect.schedule();
-    } else if (entry.status === 'online' && entry.lastOpenAt && now - Math.max(entry.lastInboundAt || 0, entry.lastOpenAt) > 2 * 60 * 1000) {
+    } else if (entry.status === 'online' && entry.lastOpenAt && now - Math.max(entry.lastInboundAt || 0, entry.lastOpenAt) > 60 * 1000) {
       console.log(`🐕 Watchdog: session ${number.slice(-4)} deaf (no inbound), reconnecting...`);
       entry.status = 'reconnecting';
       closeEntrySocket(entry);
