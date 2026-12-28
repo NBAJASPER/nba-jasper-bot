@@ -12,17 +12,17 @@ Original WhatsApp MD-style bot for **NBA JASPER TECH STORE** — `.menu` with ca
 
 **No Session ID. No zip. No stress.**
 
-1. **Pairing site launching soon** — until the live pairing link is published here, [👉 deploy your own below](#deploy-options) (Bot-Hosting free panel, Solare VPS, PC/Termux, or GitHub). *(Owner: once deployed, replace this line and the badge below with your live pairing link / `PUBLIC_URL`, and set `PAIRING_URL` in `docs/index.html`.)*
+1. **Pairing site (live):** [👉 Get pairing code](https://nba-jasper-pairing.apps.bot-hosting.cloud/) — sign in with GitHub, enter your number, pair the code, bot starts.
 2. **Sign in with GitHub**, then enter your WhatsApp number with country code.
 3. **Enter the pairing code** in WhatsApp → Settings → Linked devices → Link a device → **Link with phone number**. Done — your bot is online. Send `.menu` to see all commands.
 
 ### Deploy options
 
-[![Pairing site launching soon](https://img.shields.io/badge/🔗_Pairing_site-Launching_soon_%E2%80%94_deploy_your_own_below-e8c476?style=for-the-badge)](#deploy-options)
+[![Get pairing code](https://img.shields.io/badge/🔗_Get_pairing_code-Live-e8c476?style=for-the-badge)](https://nba-jasper-pairing.apps.bot-hosting.cloud/)
 [![Deploy on Bot-Hosting](https://img.shields.io/badge/🚀_Deploy-Bot--Hosting_free_panel-2ea44f?style=for-the-badge)](https://bot-hosting.net/whatsapp-bot-hosting)
 [![GitHub repo](https://img.shields.io/badge/⭐_GitHub-NBAJASPER%2Fnba--jasper--bot-181717?style=for-the-badge&logo=github)](https://github.com/NBAJASPER/nba-jasper-bot)
 
-- **Pairing site (easiest for users, launching soon):** owner deploys once, everybody pairs with GitHub + number + code. Setup below — until the live link is published above, use one of the deploy options here.
+- **Pairing site (easiest for users, live):** https://nba-jasper-pairing.apps.bot-hosting.cloud/ — sign in with GitHub, enter number, pair code.
 - **Bot-Hosting free panel:** free Node.js deployment (256MB, renew every 4 days) — good for testing / a few users.
 - **Solare VPS:** a free/cheap VPS (for example Solare, paid with Sun from daily check-ins/redeem codes) fits many more paired users than a free panel. Install Node.js 18+, clone this repo, set env vars, run `npm install && npm run pair`, keep it awake with a process manager (for example `pm2`).
 - **PC / Termux / any VPS:** `git clone https://github.com/NBAJASPER/nba-jasper-bot.git && cd nba-jasper-bot && npm install && npm run pair` for the pairing site, or `npm start` for a single bot.
