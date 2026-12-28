@@ -44,6 +44,7 @@
 </script>
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
   :root{--bg:#07070d;--card:#10101a;--line:#2a2a3a;--text:#f5f2ea;--muted:#a7a3b8;--gold:#e8c476;--gold2:#d9a94f;--pink:#e8a7c8;--purple:#b7a6e8;--green:#4ade80}
   body{background:radial-gradient(900px 500px at 80% -10%,rgba(183,166,232,.18),transparent 60%),radial-gradient(700px 420px at 0% 0%,rgba(232,167,200,.12),transparent 55%),var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.55}
   .wrap{max-width:920px;margin:0 auto;padding:20px 18px 90px}
@@ -95,12 +96,12 @@
 
   <img class="banner" src="menu-banner.webp" alt="NBA JASPER BOT Naruto and Itachi banner">
 
-  <!-- OWNER: set your live pairing link in the PAIRING_URL constant at the bottom of this file. -->
-  <a class="btn btn-gold pair-link" href="https://pair.example.com">🔗 Get pairing code</a>
+  <!-- OWNER: when the live pairing site is ready, set its URL in the PAIRING_URL constant at the bottom of this file. Until then this button scrolls to the deploy section. -->
+  <a class="btn btn-gold pair-link" id="pairMainBtn" href="#deploy">🔗 Pairing site launching soon — deploy your own below</a>
   <a class="btn btn-ghost" href="https://github.com/NBAJASPER/nba-jasper-bot">⭐ Deploy on GitHub</a>
 
   <section class="steps" id="pair">
-    <div class="card"><span class="n">1</span><h3>Sign in with GitHub</h3><p>Tap “Get pairing code” and sign in with your GitHub account.</p></div>
+    <div class="card"><span class="n">1</span><h3>Sign in with GitHub</h3><p id="pairStep1">The public pairing site is launching soon. Until then, deploy your own below — then sign in with your GitHub account.</p></div>
     <div class="card"><span class="n">2</span><h3>Enter your number</h3><p>Type your WhatsApp number with country code and get your pairing code.</p></div>
     <div class="card"><span class="n">3</span><h3>Pair &amp; go online</h3><p>Enter the code in WhatsApp → Linked devices → Link with phone number. Your bot starts working automatically — send <b>.menu</b>.</p></div>
   </section>
@@ -124,7 +125,7 @@
   <h2>Deploy your own</h2>
   <section class="card deploy" id="deploy">
     <ul>
-      <li><b>Pairing site (easiest):</b> <a class="pair-link" href="https://pair.example.com">open the pairing site</a>, sign in with GitHub, enter number, pair. Done.</li>
+      <li id="pairDeployItem"><b>Pairing site (easiest):</b> launching soon. Until it is live, deploy your own copy with one of the options below.</li>
       <li><b>Bot-Hosting free panel:</b> <a href="https://bot-hosting.net/whatsapp-bot-hosting">create a free Node.js deployment</a>, connect the GitHub repo, run <code>npm run pair</code>.</li>
       <li><b>Solare VPS:</b> use a free/cheap VPS (Sun from daily check-ins), install Node.js 18+, clone the repo, set env vars, keep <code>npm run pair</code> awake with pm2.</li>
       <li><b>PC / Termux:</b> <code>git clone https://github.com/NBAJASPER/nba-jasper-bot.git</code> then <code>npm install &amp;&amp; npm run pair</code>.</li>
@@ -142,16 +143,25 @@
 
 <nav class="bottom">
   <a class="active" href="#">🏠<br>Home</a>
-  <a class="pair-link" href="https://pair.example.com">🔗<br>Pair</a>
+  <a class="pair-link" href="#deploy">🔗<br>Pair</a>
   <a href="#features">✨<br>Features</a>
   <a href="#deploy">🚀<br>Deploy</a>
   <a href="https://github.com/NBAJASPER/nba-jasper-bot">⭐<br>GitHub</a>
 </nav>
 
 <script>
-  // ===== OWNER: replace this with your live pairing site link (PUBLIC_URL) =====
-  const PAIRING_URL = "https://pair.example.com";
-  document.querySelectorAll(".pair-link").forEach(a => { a.href = PAIRING_URL; });
+  // ===== OWNER: set this to your live pairing site link (PUBLIC_URL) when it launches.
+  // Leave it empty until then: the pairing buttons scroll to the deploy section instead of a dead link.
+  const PAIRING_URL = "";
+  if (PAIRING_URL) {
+    document.querySelectorAll(".pair-link").forEach(a => { a.href = PAIRING_URL; });
+    const mainBtn = document.getElementById("pairMainBtn");
+    if (mainBtn) mainBtn.textContent = "🔗 Get pairing code";
+    const step1 = document.getElementById("pairStep1");
+    if (step1) step1.textContent = "Tap “Get pairing code” and sign in with your GitHub account.";
+    const deployItem = document.getElementById("pairDeployItem");
+    if (deployItem) deployItem.innerHTML = '<b>Pairing site (easiest):</b> <a class="pair-link" href="' + PAIRING_URL + '">open the pairing site</a>, sign in with GitHub, enter number, pair. Done.';
+  }
 </script>
 </body>
 </html>
