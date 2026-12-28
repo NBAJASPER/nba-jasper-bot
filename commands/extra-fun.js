@@ -1,5 +1,6 @@
 import { pick, numberOf, targetJids } from '../lib/utils.js';
 import { economyOf, saveSettings } from '../lib/settings.js';
+import { getGroupMetadata } from '../lib/groupmeta.js';
 
 const cmd = (name, aliases, category, desc, run, opts = {}) => ({ name, aliases, category, desc, run, ...opts });
 const rand = (min, max) => min + Math.floor(Math.random() * (max - min + 1));
@@ -125,7 +126,7 @@ export default [
   cmd('couple', [], 'FUN', 'Random couple from group members', async (ctx) => {
     if (!ctx.isGroup) return ctx.reply('💑 This one is for groups — I pick two members as couple of the day.');
     try {
-      const meta = await ctx.sock.groupMetadata(ctx.jid);
+      const meta = await getGroupMetadata(ctx.sock, ctx.jid);
       const members = meta.participants.map((p) => p.id).filter((id) => id !== ctx.sock.user?.id?.replace(/:\d+@/, '@'));
       if (members.length < 2) return ctx.reply('💑 Not enough members here.');
       const a = pick(members);

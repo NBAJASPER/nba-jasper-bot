@@ -2,13 +2,14 @@ import { config } from '../config.js';
 import { fetchJson, fetchText, fetchBuffer, pick, numberOf, targetJids, formatUptime } from '../lib/utils.js';
 import { loadSettings, saveSettings, groupSettings, economyOf } from '../lib/settings.js';
 import { presenceToggle } from '../lib/presence.js';
+import { getGroupMetadata } from '../lib/groupmeta.js';
 
 const cmd = (name, aliases, category, desc, run, opts = {}) => ({ name, aliases, category, desc, run, ...opts });
 const groupCmd = (name, aliases, desc, run, opts = {}) => cmd(name, aliases, 'GROUP', desc, run, { groupOnly: true, ...opts });
 const ownerCmd = (name, aliases, desc, run) => cmd(name, aliases, 'OWNER', desc, run, { ownerOnly: true });
 const rand = (min, max) => min + Math.floor(Math.random() * (max - min + 1));
 
-async function meta(ctx) { return ctx.sock.groupMetadata(ctx.jid); }
+async function meta(ctx) { return getGroupMetadata(ctx.sock, ctx.jid); }
 function adminsOf(m) { return m.participants.filter((p) => p.admin).map((p) => p.id); }
 async function requireAdmin(ctx) {
   const m = await meta(ctx);
@@ -51,7 +52,6 @@ async function aiText(prompt, system = 'You are NBA JASPER BOT, a friendly assis
 }
 const aiCmd = (name, desc, instruction) => cmd(name, [], 'AI', desc, async (ctx) => {
   if (!ctx.text) return ctx.reply(`Usage: .${name} <your text>`);
-  await ctx.reply('🤖 Working on it, please wait...');
   try {
     const out = await aiText(`${instruction}\n\n${ctx.text}`);
     if (!out) throw new Error('empty');
@@ -135,9 +135,11 @@ export default [
     const admins = adminsOf(m);
     return ctx.reply(`👑 *Admins, your attention please!*\n${admins.map((a) => `@${numberOf(a)}`).join(' ')}${ctx.text ? `\n\n${ctx.text}` : ''}`, { mentions: admins });
   }),
-  groupCmd('onlinecount', ['online'], 'Members online info', async (ctx) => {
-    const m = await meta(ctx);
-    return ctx.reply(`🟢 *${m.subject}*: ${m.participants.length} members total.\nWhatsApp does not share who is online right now, so I cannot count live online members.`);
+  groupCmd('online', ['whoonline', 'onlinemembers', 'onlinecount'], 'List members online/typing now (or just ask: who dey online)', async (ctx) => {
+    // Presence-based list from lib/onlinemembers.js via the handler;
+    // rate-limited per group, returns null when rate-limited.
+    if (ctx.onlineMembers) return ctx.onlineMembers();
+    return ctx.reply('🟢 No presence seen yet, so I cannot tell who is online right now. Try again shortly.\nOnly members whose WhatsApp shows presence can be listed.');
   }),
   groupCmd('delmessage', ['del', 'delete'], 'Delete a quoted message (admin)', async (ctx) => {
     if (!(await requireAdmin(ctx))) return;
@@ -267,13 +269,12 @@ export default [
   // ---------- AI extra ----------
   cmd('imagine2', ['imaginepro'], 'AI', 'AI image, anime style', async (ctx) => {
     if (!ctx.text) return ctx.reply('Usage: .imagine2 naruto style ninja legend');
-    await ctx.reply('🎨 Creating your anime image, please wait...');
     try {
       const prompt = `anime style, ${ctx.text}, vibrant, detailed`;
       const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=1024&height=1024&seed=${rand(1, 999999)}&model=turbo&nologo=true`;
       const image = await fetchBuffer(url, {}, 60000);
       if (image.length < 1000) throw new Error('empty');
-      return ctx.send({ image, caption: `🎨 *${ctx.text}* (anime style)\nBy ${config.botName}` });
+      return ctx.send({ image, caption: `🎨 *${ctx.text}* (anime style)` });
     } catch { return ctx.reply('🎨 The image service is busy right now. Try again in a minute.'); }
   }),
   aiCmd('gemini', 'Ask AI (Gemini style)', 'Answer this question helpfully:'),
@@ -325,7 +326,7 @@ export default [
     const seed = ctx.text || String(rand(1, 99999));
     const url = `https://picsum.photos/seed/${encodeURIComponent(seed)}/1080/1920`;
     try {
-      return await ctx.sock.sendMessage(ctx.jid, { image: { url }, caption: '🖼️ Wallpaper by NBA JASPER BOT' }, { quoted: ctx.msg });
+      return await ctx.sock.sendMessage(ctx.jid, { image: { url }, caption: '🖼️ Wallpaper' }, { quoted: ctx.msg });
     } catch { return ctx.reply(`🖼️ Wallpaper: ${url}`); }
   }),
   cmd('imagesearch', ['img', 'gimage'], 'MEDIA', 'Search an image', async (ctx) => {

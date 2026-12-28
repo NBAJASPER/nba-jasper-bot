@@ -83,18 +83,17 @@ export default [
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const image = Buffer.from(await res.arrayBuffer());
-      return ctx.send({ image, caption: '✨ Background removed — NBA JASPER BOT Premium' });
+      return ctx.send({ image, caption: '✨ Background removed' });
     } catch { return ctx.reply('⚠️ Background removal failed. Check the API key/credits and try again.'); }
   }, premiumOnly),
   cmd('toanime', ['animefy'], 'Anime-style image (premium)', async (ctx) => {
     const prompt = ctx.text || 'anime esports legend portrait, neon lights, ultra detailed';
-    await ctx.reply('🌸 Creating your anime image...');
     try {
       const seed = Math.floor(Math.random() * 1000000);
       const url = `https://image.pollinations.ai/prompt/${encodeURIComponent('anime style, ' + prompt)}?width=1024&height=1024&seed=${seed}&nologo=true`;
       const image = await fetchBuffer(url, {}, 60000);
       if (image.length < 1000) throw new Error('empty');
-      return ctx.send({ image, caption: '🌸 Anime style — NBA JASPER BOT Premium' });
+      return ctx.send({ image, caption: '🌸 Anime style' });
     } catch { return ctx.reply('🌸 The anime service is busy right now. Try again in a minute.'); }
   }, premiumOnly),
   cmd('ocr', ['readtext'], 'Read text from an image (premium)', async (ctx) => {

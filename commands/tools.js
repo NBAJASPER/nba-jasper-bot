@@ -103,7 +103,7 @@ export default [
     if (!checkFreeLimit(ctx, 'logo')) return ctx.reply(limitText('logo'));
     if (!(await getSharp())) return ctx.reply(sharpError);
     const image = await logoBuffer(ctx.text);
-    return ctx.send({ image, caption: `🎨 Logo for *${ctx.text}* — by ${config.botName}` });
+    return ctx.send({ image, caption: `🎨 Logo for *${ctx.text}*` });
   }),
   cmd('fancy', ['font', 'style'], 'TOOLS', 'Fancy text styles', async (ctx) => {
     if (!ctx.text) return ctx.reply('Usage: .fancy NBA JASPER');
@@ -197,13 +197,12 @@ export default [
   cmd('imagine', ['dalle', 'flux', 'aiimage'], 'AI', 'AI image from text (free daily limit, premium unlimited)', async (ctx) => {
     if (!ctx.text) return ctx.reply('Usage: .imagine anime esports legend with neon lights');
     if (!checkFreeLimit(ctx, 'imagine')) return ctx.reply(limitText('imagine'));
-    await ctx.reply('🎨 Creating your image, please wait...');
     try {
       const seed = Math.floor(Math.random() * 1000000);
       const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(ctx.text)}?width=1024&height=1024&seed=${seed}&nologo=true`;
       const image = await fetchBuffer(url, {}, 60000);
       if (image.length < 1000) throw new Error('empty');
-      return ctx.send({ image, caption: `🎨 *${ctx.text}*\nBy ${config.botName}` });
+      return ctx.send({ image, caption: `🎨 *${ctx.text}*` });
     } catch { return ctx.reply('🎨 The image service is busy right now. Try again in a minute.'); }
   }),
   cmd('play', ['song', 'ytmp3', 'ytmp4', 'video'], 'MEDIA', 'Music/video info (no downloader)', async (ctx) =>

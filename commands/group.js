@@ -1,11 +1,12 @@
 import { groupSettings, saveSettings } from '../lib/settings.js';
 import { numberOf, targetJids } from '../lib/utils.js';
 import { config } from '../config.js';
+import { getGroupMetadata } from '../lib/groupmeta.js';
 
 const cmd = (name, aliases, desc, run, opts = {}) => ({ name, aliases, category: 'GROUP', desc, run, groupOnly: true, ...opts });
 
 async function meta(ctx) {
-  return ctx.sock.groupMetadata(ctx.jid);
+  return getGroupMetadata(ctx.sock, ctx.jid);
 }
 function adminsOf(m) {
   return m.participants.filter((p) => p.admin).map((p) => p.id);
@@ -83,15 +84,15 @@ export default [
     saveSettings();
     return ctx.reply(`🔗 Antilink is now *${g.antilink ? 'ON' : 'OFF'}*.`);
   }),
-  cmd('welcome', [], 'Welcome message on/off (admin)', async (ctx) => {
-    if (!(await requireAdmin(ctx))) return;
+  cmd('welcome', [], 'Welcome message on/off, default ON (admin)', async (ctx) => {
+    if (!(await requireSenderAdmin(ctx))) return;
     const g = groupSettings(ctx.jid);
     const v = (ctx.args[0] || '').toLowerCase();
-    if (v === 'on') { g.welcome = true; g.goodbye = true; }
-    else if (v === 'off') { g.welcome = false; g.goodbye = false; }
+    if (v === 'on') g.welcome = true;
+    else if (v === 'off') g.welcome = false;
     else return ctx.reply(`👋 Welcome is *${g.welcome ? 'ON' : 'OFF'}*. Use .welcome on/off`);
     saveSettings();
-    return ctx.reply(`👋 Welcome/goodbye is now *${g.welcome ? 'ON' : 'OFF'}*.`);
+    return ctx.reply(`👋 Welcome is now *${g.welcome ? 'ON' : 'OFF'}*.`);
   }),
 
   cmd('antispam', [], 'Anti-spam flood protection on/off (admin)', async (ctx) => {
@@ -139,8 +140,8 @@ export default [
     saveSettings();
     return ctx.reply(`✅ Parent-abuse warnings reset for @${numberOf(target)}.`, { mentions: [target] });
   }),
-  cmd('goodbye', [], 'Goodbye message on/off (admin)', async (ctx) => {
-    if (!(await requireAdmin(ctx))) return;
+  cmd('goodbye', [], 'Goodbye message on/off, default ON (admin)', async (ctx) => {
+    if (!(await requireSenderAdmin(ctx))) return;
     const g = groupSettings(ctx.jid);
     const v = (ctx.args[0] || '').toLowerCase();
     if (v === 'on') g.goodbye = true; else if (v === 'off') g.goodbye = false;
@@ -149,7 +150,7 @@ export default [
     return ctx.reply(`👋 Goodbye is now *${g.goodbye ? 'ON' : 'OFF'}*.`);
   }),
   cmd('setwelcome', [], 'Set custom welcome text (admin)', async (ctx) => {
-    if (!(await requireAdmin(ctx))) return;
+    if (!(await requireSenderAdmin(ctx))) return;
     if (!ctx.text) return ctx.reply('Usage: .setwelcome Welcome @user to @group! Read the rules.');
     const g = groupSettings(ctx.jid);
     g.welcomeText = ctx.text; g.welcome = true;
@@ -157,7 +158,7 @@ export default [
     return ctx.reply('✅ Welcome text saved. Placeholders: @user and @group.');
   }),
   cmd('setgoodbye', [], 'Set custom goodbye text (admin)', async (ctx) => {
-    if (!(await requireAdmin(ctx))) return;
+    if (!(await requireSenderAdmin(ctx))) return;
     if (!ctx.text) return ctx.reply('Usage: .setgoodbye Goodbye @user, we will miss you!');
     const g = groupSettings(ctx.jid);
     g.goodbyeText = ctx.text; g.goodbye = true;

@@ -35,8 +35,18 @@ export const prefix = () => loadSettings().prefix || config.prefix;
 // Short header used as the banner image caption (WhatsApp captions are
 // limited to about 1024 characters, so the full command list follows
 // as its own text message).
+const menuCache = new Map(); // `${mode}|${botName()}|${prefix()}` -> {header, full}
+function cachedMenu(mode) {
+  const key = `${mode}|${botName()}|${prefix()}`;
+  let hit = menuCache.get(key);
+  if (!hit) { hit = {}; menuCache.set(key, hit); }
+  return hit;
+}
+
 export function menuHeaderText(mode) {
-  return `╔════════◇◆◇═══════╗
+  const hit = cachedMenu(mode);
+  if (hit.header) return hit.header;
+  hit.header = `╔════════◇◆◇═══════╗
 ├ *🎮🔥 ${botName()} 🔥🎮*
 ├▢ 👑 Owner: *${config.ownerName}*
 ├▢ 🔖 Mode: *${mode}*
@@ -44,14 +54,15 @@ export function menuHeaderText(mode) {
 ╚════════◇◆◇═══════╝
 
 📜 *MENU*
-Every command is listed below — just type the command you want.
-
-> ${config.store.name} 🤖`;
+Every command is listed below — just type the command you want.`;
+  return hit.header;
 }
 
 // Full menu: every category and every command in one straight list.
 // No numbering and no reply-with-a-number step.
 export function menuText(startedAt, mode) {
+  const hit = cachedMenu(mode);
+  if (hit.full) return hit.full;
   const p = prefix();
   const sections = categories.map((cat) => {
     const items = allCommands
@@ -60,11 +71,10 @@ export function menuText(startedAt, mode) {
       .join('\n');
     return `╭─〔 ${categoryEmoji[cat] || ''} *${cat}* 〕\n${items}\n╰━━━━━━━━━━━━`;
   });
-  return `${menuHeaderText(mode)}
+  hit.full = `${menuHeaderText(mode)}
 
 ${sections.join('\n\n')}
 
-💬 Type any command directly, e.g. ${p}store · ${p}order · ${p}ping
-
-> ${config.store.name} 🤖`;
+💬 Type any command directly, e.g. ${p}store · ${p}order · ${p}ping`;
+  return hit.full;
 }

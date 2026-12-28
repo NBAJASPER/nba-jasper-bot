@@ -9,8 +9,7 @@ export default [
   cmd('menu', ['start', 'help', 'list'], 'GENERAL', 'Show the bot menu', async (ctx) => ctx.showMenu()),
   cmd('ping', ['speed'], 'GENERAL', 'Check bot speed', async (ctx) => {
     const t = Date.now();
-    await ctx.reply('🏓 Pong...');
-    await ctx.reply(`⚡ Speed: *${Date.now() - t}ms*\n⏱️ Uptime: ${formatUptime(Date.now() - ctx.startedAt)}`);
+    await ctx.reply(`🏓 Pong!\n⚡ Speed: *${Date.now() - t}ms*\n⏱️ Uptime: ${formatUptime(Date.now() - ctx.startedAt)}`);
   }),
   cmd('uptime', ['runtime', 'alive'], 'GENERAL', 'Bot uptime', async (ctx) =>
     ctx.reply(`🤖 *${config.botName}* is alive ✅\n⏱️ Uptime: *${formatUptime(Date.now() - ctx.startedAt)}*\n👑 Owner: ${config.ownerName}\n🔖 Mode: ${ctx.settings.mode || config.mode}`)),

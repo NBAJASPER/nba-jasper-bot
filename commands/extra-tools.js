@@ -48,7 +48,6 @@ async function styledLogo(text, stops, accent) {
       fill="${accent}" text-anchor="middle" dominant-baseline="middle">${esc(name.charAt(0).toUpperCase() || 'N')}</text>
     <text x="50%" y="535" font-family="DejaVu Sans, Arial, sans-serif" font-size="${fontSize}" font-weight="bold"
       fill="#ffffff" text-anchor="middle">${name}</text>
-    <text x="50%" y="615" font-family="DejaVu Sans, Arial, sans-serif" font-size="40" fill="${accent}" text-anchor="middle">NBA JASPER BOT</text>
   </svg>`;
   return sharp(Buffer.from(svg)).png().toBuffer();
 }
@@ -68,7 +67,7 @@ async function imageEffect(ctx, label, transform) {
   try {
     const sharp = await getSharp();
     const image = await transform(sharp(buffer).rotate()).png().toBuffer();
-    return ctx.send({ image, caption: `✨ ${label} — by ${config.botName}` });
+    return ctx.send({ image, caption: `✨ ${label}` });
   } catch {
     return ctx.reply('⚠️ I could not process that image. Try a JPG or PNG.');
   }
@@ -86,7 +85,7 @@ async function poster(ctx, title, color) {
       <text x="50%" y="845" font-family="DejaVu Sans, Arial, sans-serif" font-size="96" font-weight="bold"
         fill="${color}" text-anchor="middle" letter-spacing="8">${title}</text></svg>`);
     const image = await sharp(base).composite([{ input: overlay }]).png().toBuffer();
-    return ctx.send({ image, caption: `${title} — by ${config.botName}` });
+    return ctx.send({ image, caption: title });
   } catch {
     return ctx.reply('⚠️ I could not process that image. Try a JPG or PNG.');
   }
@@ -294,7 +293,6 @@ export default [
   }),
   cmd('screenshot', ['ssweb', 'ss'], 'TOOLS', 'Screenshot a website', async (ctx) => {
     if (!/^https?:\/\//.test(ctx.text)) return ctx.reply('Usage: .screenshot https://nba-jasper-tech-store.neocities.org/');
-    await ctx.reply('📸 Taking screenshot, please wait...');
     try {
       const image = await fetchBuffer(`https://image.thum.io/get/width/1024/${ctx.text}`, {}, 45000);
       if (image.length < 1000) throw new Error('empty');
@@ -313,7 +311,7 @@ export default [
         ${lines.map((l, i) => `<text x="48" y="${130 + i * 44}" font-family="DejaVu Sans Mono, monospace" font-size="30" fill="#e6edf3">${esc(l) || ' '}</text>`).join('')}
       </svg>`;
       const image = await sharp(Buffer.from(svg)).png().toBuffer();
-      return ctx.send({ image, caption: '💻 Code image by NBA JASPER BOT' });
+      return ctx.send({ image, caption: '💻 Code image' });
     } catch { return ctx.reply('💻 I could not render that code image.'); }
   }),
   ...Object.entries(textStyles).map(([name, fn]) =>
@@ -352,7 +350,7 @@ export default [
       <text x="50%" y="52%" font-family="DejaVu Sans, Arial, sans-serif" font-size="92" fill="#000"
         text-anchor="middle" dominant-baseline="middle">${esc(ctx.text.slice(0, 40).toLowerCase())}</text></svg>`;
     const image = await sharp(Buffer.from(svg)).png().toBuffer();
-    return ctx.send({ image, caption: '🟩 Brat style by NBA JASPER BOT' });
+    return ctx.send({ image, caption: '🟩 Brat style' });
   }),
   cmd('qc', ['quotely', 'quotemaker'], 'MAKER', 'Quote card image', async (ctx) => {
     if (!ctx.text) return ctx.reply('Usage: .qc Discipline beats motivation');
@@ -368,10 +366,9 @@ export default [
         <stop offset="0" stop-color="#0b1026"/><stop offset="1" stop-color="#4c1d95"/></linearGradient></defs>
       <rect width="100%" height="100%" fill="url(#g)"/>
       <text x="50%" y="220" font-family="DejaVu Sans, Arial, sans-serif" font-size="160" fill="#ec4899" text-anchor="middle">“</text>
-      ${lines.slice(0, 6).map((l, i) => `<text x="50%" y="${400 + i * 84}" font-family="DejaVu Sans, Arial, sans-serif" font-size="60" font-weight="bold" fill="#ffffff" text-anchor="middle">${esc(l)}</text>`).join('')}
-      <text x="50%" y="980" font-family="DejaVu Sans, Arial, sans-serif" font-size="42" fill="#c4b5fd" text-anchor="middle">— NBA JASPER BOT</text></svg>`;
+      ${lines.slice(0, 6).map((l, i) => `<text x="50%" y="${400 + i * 84}" font-family="DejaVu Sans, Arial, sans-serif" font-size="60" font-weight="bold" fill="#ffffff" text-anchor="middle">${esc(l)}</text>`).join('')}</svg>`;
     const image = await sharp(Buffer.from(svg)).png().toBuffer();
-    return ctx.send({ image, caption: '💬 Quote card by NBA JASPER BOT' });
+    return ctx.send({ image, caption: '💬 Quote card' });
   }),
   cmd('wanted', [], 'MAKER', 'Wanted poster from image', async (ctx) => poster(ctx, 'WANTED', '#facc15')),
   cmd('jail', [], 'MAKER', 'Jail poster from image', async (ctx) => poster(ctx, 'JAILED', '#e5e7eb')),
@@ -386,7 +383,7 @@ export default [
       const mask = Buffer.from('<svg width="800" height="800"><circle cx="400" cy="400" r="400" fill="#fff"/></svg>');
       const image = await sharp(buffer).rotate().resize(800, 800, { fit: 'cover' })
         .composite([{ input: mask, blend: 'dest-in' }]).png().toBuffer();
-      return ctx.send({ image, caption: '⭕ Circle crop by NBA JASPER BOT' });
+      return ctx.send({ image, caption: '⭕ Circle crop' });
     } catch { return ctx.reply('⚠️ I could not process that image.'); }
   }),
   cmd('blurimg', ['blur'], 'MAKER', 'Blur an image', async (ctx) => imageEffect(ctx, 'Blurred image', (s) => s.blur(12))),
