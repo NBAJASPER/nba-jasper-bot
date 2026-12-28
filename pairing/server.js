@@ -939,7 +939,7 @@ app.get('/health', async (req, res) => {
     reconnecting: byStatus.reconnecting || 0,
     loggedOut: (byStatus[LOGGED_OUT] || 0) + registryLoggedOut,
     connecting: (byStatus.connecting || 0) + (byStatus.code_ready || 0),
-    capacity: MAX_SESSIONS,
+    capacity: cluster.capacity,
     botsPaired: cluster.botsPaired,
     servers: cluster.servers,
     configuredServers: cluster.configuredServers,
@@ -949,7 +949,6 @@ app.get('/health', async (req, res) => {
     guestPairing: ALLOW_GUEST_PAIRING,
     githubAuth: OAUTH_CONFIGURED,
     memoryMb: Math.round(process.memoryUsage().rss / 1024 / 1024),
-    debugMsgs: [...sessions.values()].flatMap((e) => e.debugMsgs || []).slice(-10),
   });
 });
 
