@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import makeWASocket, { useMultiFileAuthState, DisconnectReason, Browsers } from '@whiskeysockets/baileys';
 import pino from 'pino';
 import { createHandler } from '../lib/handler.js';
-import { defaultSettings } from '../lib/settings.js';
+import { defaultSettings, normalizePresenceSettings } from '../lib/settings.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -44,7 +44,7 @@ function loadInstanceSettings(number) {
   const file = path.join(sessionDir(number), 'settings.json');
   let settings = defaultSettings();
   try {
-    settings = { ...settings, ...JSON.parse(fs.readFileSync(file, 'utf8')) };
+    settings = { ...settings, ...normalizePresenceSettings(JSON.parse(fs.readFileSync(file, 'utf8'))) };
   } catch { /* fresh instance */ }
   // Each paired user owns their instance; private mode by default.
   if (!settings.mode) settings.mode = 'private';
