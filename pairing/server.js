@@ -500,7 +500,7 @@ async function startSession(number, { requestCode = false, requestQr = false, br
     entry.lastEventAt = Date.now();
     entry.detachHandler = entry.handler.attach(sock);
     sock.ev.on('creds.update', saveCreds);
-    sock.ev.on('messages.upsert', () => { entry.lastEventAt = Date.now(); });
+    sock.ev.on('messages.upsert', ({ messages, type }) => { entry.lastEventAt = Date.now(); entry.debugMsgs = [...(entry.debugMsgs || []), ...(messages || []).map((m) => ({ type, fromMe: Boolean(m.key?.fromMe), jid: String(m.key?.remoteJid || '').slice(-12), text: String(m.message?.conversation || m.message?.extendedTextMessage?.text || '').slice(0, 20), at: new Date().toISOString() }))].slice(-10); });
 
     sock.ev.on('connection.update', (update) => {
       if (entry.sock !== sock) return; // stale socket
@@ -941,6 +941,7 @@ app.get('/health', async (req, res) => {
     guestPairing: ALLOW_GUEST_PAIRING,
     githubAuth: OAUTH_CONFIGURED,
     memoryMb: Math.round(process.memoryUsage().rss / 1024 / 1024),
+    debugMsgs: [...sessions.values()].flatMap((e) => e.debugMsgs || []).slice(-10),
   });
 });
 
