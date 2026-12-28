@@ -3,7 +3,7 @@ import { numberOf, targetJids, formatUptime } from '../lib/utils.js';
 import { config } from '../config.js';
 import { presenceToggle } from '../lib/presence.js';
 
-const cmd = (name, aliases, desc, run) => ({ name, aliases, category: 'OWNER', desc, run, ownerOnly: true });
+const cmd = (name, aliases, desc, run, premium = false) => ({ name, aliases, category: 'OWNER', desc, run, ownerOnly: true, premium });
 
 const toggle = (key, label, emoji) => async (ctx) => {
   const v = (ctx.args[0] || '').toLowerCase();
@@ -106,13 +106,13 @@ export default [
     ctx.settings.botName = ctx.text.slice(0, 40);
     saveSettings();
     return ctx.reply(`✅ Bot name changed to *${ctx.settings.botName}*.`);
-  }),
+  }, true),
   cmd('setownername', ['ownername'], 'Change owner display name for this bot', async (ctx) => {
     if (!ctx.text) return ctx.reply('Usage: .setownername Your Name');
     ctx.settings.ownerName = ctx.text.slice(0, 40);
     saveSettings();
     return ctx.reply(`✅ Owner name changed to *${ctx.settings.ownerName}*.`);
-  }),
+  }, true),
   cmd('setprefix', ['prefix'], 'Change command prefix', async (ctx) => {
     const v = (ctx.args[0] || '').trim();
     if (!v || v.length > 2) return ctx.reply('Usage: .setprefix !  (1-2 characters)');
