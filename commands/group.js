@@ -3,6 +3,13 @@ import { numberOf, targetJids } from '../lib/utils.js';
 import { config } from '../config.js';
 import { getGroupMetadata } from '../lib/groupmeta.js';
 import { taggedMention } from '../lib/adminbadge.js';
+import {
+  RANK_TIERS, recordMember, setJoinDate, memberRankInfo, formatRank, topMembers,
+} from '../lib/memberrank.js';
+import {
+  MEMBER_TAG_MAX, NATIVE_TAG_UNSUPPORTED, truncateLabel, rankLabel,
+  ownJid, botIsAdmin, memberTagState, applyMemberTag,
+} from '../lib/membertag.js';
 
 const cmd = (name, aliases, desc, run, opts = {}) => ({ name, aliases, category: 'GROUP', desc, run, groupOnly: true, ...opts });
 
@@ -33,6 +40,31 @@ async function requireSenderAdmin(ctx) {
   return true;
 }
 
+// Native member tags are SELF-ONLY: the bot can only set the tag/badge
+// next to its own paired account's name, never another member's. So
+// .ranktag/.settag/.deltag are owner-only — each member sets their own
+// tag, or pairs their own bot and sets it there.
+async function requireTagOwner(ctx) {
+  if (ctx.isOwner) return true;
+  await ctx.reply('🏷️ Member tags are self-only on WhatsApp: this bot can only set the tag next to its own account\'s name. Set your own tag in the group, or pair your own bot and use .ranktag there.');
+  return false;
+}
+
+// The bot account's own tenure-rank info in this group (records it first).
+function ownRankInfo(ctx, g) {
+  const own = ownJid(ctx.sock) || ctx.sender;
+  const { created } = recordMember(g, own);
+  if (created) saveSettings();
+  return { own, info: memberRankInfo(g, own) };
+}
+
+// Native badge should show only when .adminbadge is ON and the bot
+// account actually is a group admin (WhatsApp shows it for admins only).
+async function nativeBadgeWanted(ctx, g) {
+  if (!g.adminbadge) return false;
+  try { return botIsAdmin(await meta(ctx), ctx.sock); } catch { return false; }
+}
+
 export default [
   cmd('groupinfo', ['ginfo', 'infogc'], 'Group info', async (ctx) => {
     const m = await meta(ctx);
@@ -44,18 +76,155 @@ export default [
     const badgeOn = groupSettings(ctx.jid).adminbadge;
     return ctx.reply(`👑 *Group Admins*\n${admins.map((a) => `• ${taggedMention(a, m, badgeOn, numberOf)}`).join('\n')}`, { mentions: admins });
   }),
-  cmd('adminbadge', ['adminbadges'], 'Admin badges on/off, default ON (admin)', async (ctx) => {
+  cmd('adminbadge', ['adminbadges'], 'Admin badge on/off: native tag next to name + bot lists, default ON (admin)', async (ctx) => {
     if (!(await requireSenderAdmin(ctx))) return;
     const g = groupSettings(ctx.jid);
+    const t = memberTagState(g);
     const v = (ctx.args[0] || '').toLowerCase();
-    if (v === 'on') g.adminbadge = true; else if (v === 'off') g.adminbadge = false;
-    else if (v === 'status' || v === '') {
-      return ctx.reply(`🏅 Admin badge is *${g.adminbadge ? 'ON' : 'OFF'}*. Use .adminbadge on/off\nWhen ON, the group creator gets 👑 and admins get 🛡️ after their tag in bot messages (welcome, .online, .admins, warnings, .groupstats).`);
-    } else return ctx.reply('Use .adminbadge on/off/status');
+    if (v === 'status' || v === '') {
+      const { info } = ownRankInfo(ctx, g);
+      return ctx.reply(`🏅 Admin badge is *${g.adminbadge ? 'ON' : 'OFF'}*. Use .adminbadge on/off
+🏷️ Native tag next to the bot account's name: ${t.label ? `*${t.label}*` : 'none'}${t.showAdminBadge ? ' + Admin badge' : ''} · Rank tag: *${t.rankTag ? 'ON' : 'OFF'}*${info ? ` (${rankLabel(info)})` : ''}
+When ON, the group creator gets 👑 and admins get 🛡️ after their tag in bot messages (welcome, .online, .admins, warnings, .groupstats), and the bot account shows WhatsApp's native Admin badge next to its name when it is a group admin. Member tags are self-only: the bot can only set its own account's tag, never another member's.`);
+    }
+    if (v !== 'on' && v !== 'off') return ctx.reply('Use .adminbadge on/off/status');
+    g.adminbadge = v === 'on';
     saveSettings();
-    return ctx.reply(g.adminbadge
+    // Sync the native WhatsApp Admin badge for the bot's OWN account,
+    // preserving its current/custom/rank label.
+    const { info } = ownRankInfo(ctx, g);
+    const showAdminBadge = g.adminbadge ? await nativeBadgeWanted(ctx, g) : false;
+    const res = await applyMemberTag(ctx.sock, ctx.jid, g, { showAdminBadge, info });
+    if (res.ok) saveSettings();
+    const head = g.adminbadge
       ? '🏅 Admin badge is now *ON*. Group creator 👑, admins 🛡️ in bot messages.'
-      : '🏅 Admin badge is now *OFF*. Admin tags will be plain.');
+      : '🏅 Admin badge is now *OFF*. Admin tags in bot messages will be plain.';
+    if (!res.ok && res.reason === 'unsupported') return ctx.reply(`${head}\n${NATIVE_TAG_UNSUPPORTED}`);
+    if (!res.ok) return ctx.reply(`${head}\n⚠️ WhatsApp did not accept the native member-tag update, so the badge next to the bot account's name was not changed.`);
+    if (g.adminbadge && !showAdminBadge) {
+      return ctx.reply(`${head}\n🏷️ Native Admin badge will show next to the bot account's name once it is a group admin${res.label ? ` (tag kept: *${res.label}*)` : ''}.`);
+    }
+    return ctx.reply(`${head}\n🏷️ Native Admin badge ${showAdminBadge ? 'shown' : 'hidden'} next to the bot account's name${res.label ? ` (tag kept: *${res.label}*)` : ''}.`);
+  }),
+  cmd('ranktag', ['rankbadge', 'membertag'], 'Show your tenure rank as native tag next to your name on/off/status (owner)', async (ctx) => {
+    if (!(await requireTagOwner(ctx))) return;
+    const g = groupSettings(ctx.jid);
+    const t = memberTagState(g);
+    const v = (ctx.args[0] || '').toLowerCase();
+    const { info } = ownRankInfo(ctx, g);
+    if (v === 'status' || v === '') {
+      return ctx.reply(`🏷️ Rank tag is *${t.rankTag ? 'ON' : 'OFF'}*. Use .ranktag on/off
+Your rank here: *${rankLabel(info)}* (${info.days} day${info.days === 1 ? '' : 's'} in this group)
+Tag next to your name: ${t.label ? `*${t.label}*` : 'none'}${t.showAdminBadge ? ' + Admin badge' : ''}
+Member tags are self-only: this sets the tag for the bot's own paired account only. Other members set their own tag, or pair their own bot and use .ranktag there.`);
+    }
+    if (v !== 'on' && v !== 'off') return ctx.reply('Use .ranktag on/off/status');
+    if (v === 'on') {
+      t.rankTag = true;
+      t.customLabel = ''; // rank label takes over from any custom tag
+      saveSettings();
+      const res = await applyMemberTag(ctx.sock, ctx.jid, g, {
+        label: rankLabel(info),
+        showAdminBadge: await nativeBadgeWanted(ctx, g),
+        info,
+      });
+      if (res.ok) saveSettings();
+      if (!res.ok && res.reason === 'unsupported') return ctx.reply(`🏷️ Rank tag is *ON* (${rankLabel(info)}), and it will update when your rank changes.\n${NATIVE_TAG_UNSUPPORTED}`);
+      if (!res.ok) return ctx.reply(`🏷️ Rank tag is *ON* (${rankLabel(info)}).\n⚠️ WhatsApp did not accept the native member-tag update, so the tag next to your name was not changed.`);
+      return ctx.reply(`🏷️ Rank tag is now *ON*: *${res.label}* now shows next to your name in this group${res.showAdminBadge ? ' with the Admin badge' : ''}. It updates automatically when your rank changes.`);
+    }
+    t.rankTag = false;
+    t.rankTier = '';
+    saveSettings();
+    const res = await applyMemberTag(ctx.sock, ctx.jid, g, {
+      label: t.customLabel || '',
+      showAdminBadge: await nativeBadgeWanted(ctx, g),
+    });
+    if (res.ok) saveSettings();
+    if (!res.ok && res.reason === 'unsupported') return ctx.reply(`🏷️ Rank tag is *OFF*.\n${NATIVE_TAG_UNSUPPORTED}`);
+    if (!res.ok) return ctx.reply('🏷️ Rank tag is *OFF*.\n⚠️ WhatsApp did not accept the native member-tag update, so the tag next to your name was not changed.');
+    return ctx.reply(`🏷️ Rank tag is now *OFF*.${res.label ? ` Tag kept: *${res.label}*.` : ' The tag next to your name was removed.'}${res.showAdminBadge ? ' Admin badge kept.' : ''}`);
+  }),
+  cmd('settag', ['customtag'], 'Set your own native member tag next to your name, max 30 chars (owner): .settag Legend', async (ctx) => {
+    if (!(await requireTagOwner(ctx))) return;
+    if (!ctx.text) return ctx.reply(`Usage: .settag <text> (max ${MEMBER_TAG_MAX} characters, e.g. .settag 🏆 Legend)\nMember tags are self-only: this sets the tag next to the bot account's own name.`);
+    const g = groupSettings(ctx.jid);
+    const t = memberTagState(g);
+    const label = truncateLabel(ctx.text);
+    t.customLabel = label;
+    t.rankTag = false; // custom tag takes over from the rank tag
+    t.rankTier = '';
+    saveSettings();
+    const res = await applyMemberTag(ctx.sock, ctx.jid, g, {
+      label,
+      showAdminBadge: await nativeBadgeWanted(ctx, g),
+    });
+    if (res.ok) saveSettings();
+    if (!res.ok && res.reason === 'unsupported') return ctx.reply(`🏷️ Custom tag saved: *${label}*.\n${NATIVE_TAG_UNSUPPORTED}`);
+    if (!res.ok) return ctx.reply(`🏷️ Custom tag saved: *${label}*.\n⚠️ WhatsApp did not accept the native member-tag update, so the tag next to your name was not changed.`);
+    return ctx.reply(`🏷️ Tag set: *${res.label}* now shows next to your name in this group${res.showAdminBadge ? ' with the Admin badge' : ''}.`);
+  }),
+  cmd('deltag', ['removetag', 'cleartag'], 'Remove your own native member tag (owner)', async (ctx) => {
+    if (!(await requireTagOwner(ctx))) return;
+    const g = groupSettings(ctx.jid);
+    const t = memberTagState(g);
+    t.customLabel = '';
+    t.rankTag = false;
+    t.rankTier = '';
+    saveSettings();
+    const res = await applyMemberTag(ctx.sock, ctx.jid, g, {
+      label: '',
+      showAdminBadge: await nativeBadgeWanted(ctx, g),
+    });
+    if (res.ok) saveSettings();
+    if (!res.ok && res.reason === 'unsupported') return ctx.reply(`🏷️ Tag cleared.\n${NATIVE_TAG_UNSUPPORTED}`);
+    if (!res.ok) return ctx.reply('🏷️ Tag cleared.\n⚠️ WhatsApp did not accept the native member-tag update, so the tag next to your name was not changed.');
+    return ctx.reply(`🏷️ Tag removed from next to your name.${res.showAdminBadge ? ' Admin badge kept.' : ''}`);
+  }),
+  cmd('myrank', ['grank', 'memberrank'], 'Your group rank by how long you have been here (.rank @user in a group)', async (ctx) => {
+    const g = groupSettings(ctx.jid);
+    const [target] = targetOf(ctx);
+    const who = target || ctx.sender;
+    const { created } = recordMember(g, who);
+    if (created) saveSettings();
+    const info = memberRankInfo(g, who);
+    return ctx.reply(formatRank(info, `@${numberOf(who)}`), { mentions: [who] });
+  }),
+  cmd('ranks', ['ranklist', 'tiers'], 'Group rank tiers by days in the group', async (ctx) => {
+    const lines = RANK_TIERS.map((t, i) => {
+      const next = RANK_TIERS[i + 1];
+      const range = next ? `${t.minDays}–${next.minDays - 1} days` : `${t.minDays}+ days`;
+      return `${t.emoji} *${t.name}* — ${range}`;
+    });
+    return ctx.reply(`🏅 *Group Ranks* (by time in this group)\n${lines.join('\n')}\n\nCheck yours with .myrank`);
+  }),
+  cmd('topmembers', ['oldestmembers', 'longestmembers'], 'Longest-serving members in this group', async (ctx) => {
+    const g = groupSettings(ctx.jid);
+    const { created } = recordMember(g, ctx.sender);
+    if (created) saveSettings();
+    let participantIds;
+    try { participantIds = (await meta(ctx)).participants.map((p) => p.id); } catch { /* tracked only */ }
+    const top = topMembers(g, participantIds, { limit: 10 });
+    if (!top.length) return ctx.reply('🏅 No member tenure tracked yet. Chat a little and try again.');
+    const lines = top.map((info, i) =>
+      `${i + 1}. ${info.emoji} @${numberOf(info.jid)} — *${info.name}*, ${info.days} day${info.days === 1 ? '' : 's'}${info.estimated ? ' (estimated)' : ''}`);
+    return ctx.reply(`🏆 *Longest-Serving Members*\n${lines.join('\n')}`, { mentions: top.map((t) => t.jid) });
+  }),
+  cmd('setjoindate', ['setjoin'], 'Set a member join date for rank (admin): .setjoindate @user YYYY-MM-DD', async (ctx) => {
+    if (!(await requireSenderAdmin(ctx))) return;
+    const [target] = targetOf(ctx);
+    const dateArg = (ctx.args || []).find((a) => /^\d{4}-\d{2}-\d{2}$/.test(a));
+    if (!target || !dateArg) return ctx.reply('Usage: .setjoindate @user YYYY-MM-DD');
+    const joinedAt = Date.parse(`${dateArg}T00:00:00Z`);
+    if (!Number.isFinite(joinedAt) || new Date(joinedAt).toISOString().slice(0, 10) !== dateArg) {
+      return ctx.reply('⚠️ That date is not valid. Use YYYY-MM-DD, e.g. 2025-01-15');
+    }
+    if (joinedAt > Date.now()) return ctx.reply('⚠️ Join date cannot be in the future.');
+    const g = groupSettings(ctx.jid);
+    setJoinDate(g, target, joinedAt);
+    saveSettings();
+    const info = memberRankInfo(g, target);
+    return ctx.reply(`✅ Join date set for @${numberOf(target)}: ${dateArg}\n${formatRank(info, `@${numberOf(target)}`)}`, { mentions: [target] });
   }),
   cmd('tagall', ['all', 'everyone'], 'Tag everyone (admin)', async (ctx) => {
     const m = await requireAdmin(ctx); if (!m) return;
@@ -232,7 +401,7 @@ export default [
     return ctx.reply(`📊 *${m.subject}*
 👤 Members: ${m.participants.length}
 👑 Admins (${admins.length}): ${admins.map((a) => taggedMention(a, m, g.adminbadge, numberOf)).join(' ')}
-🏅 Admin badge: ${g.adminbadge ? 'ON' : 'OFF'}
+🏅 Admin badge: ${g.adminbadge ? 'ON' : 'OFF'} · 🏷️ Rank tag: ${g.memberTag?.rankTag ? 'ON' : 'OFF'}${g.memberTag?.label ? ` (${g.memberTag.label})` : ''}
 🔗 Antilink: ${g.antilink ? 'ON' : 'OFF'} · 🛡️ Antispam: ${g.antispam ? 'ON' : 'OFF'} · 🤬 Antibadword: ${g.antibadword ? 'ON' : 'OFF'} · 👨‍👩‍👧 Anti-parent-abuse: ${g.antiparentabuse ? 'ON' : 'OFF'} · 🕊️ Anti-fight: ${g.antifight ? 'ON' : 'OFF'}
 👋 Welcome: ${g.welcome ? 'ON' : 'OFF'} · Goodbye: ${g.goodbye ? 'ON' : 'OFF'}
 ⚠️ Members with warnings: ${warned}`, { mentions: admins });
