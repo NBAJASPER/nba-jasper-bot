@@ -494,6 +494,7 @@ async function startSession(number, { requestCode = false, requestQr = false, br
     entry.pairMethod = requestQr ? 'qr' : requestCode ? 'code' : entry.pairMethod;
     if (requestCode || requestQr) entry.pairExpiresAt = Date.now() + PAIR_TTL_MS; // window open from socket start
     entry.lastPairError = null;
+    entry.lastDisconnectCode = null;
     entry.qrSeenAt = 0;
     entry._readyPromise = new Promise((resolve) => { entry._readyResolve = resolve; });
     entry.lastEventAt = Date.now();
@@ -643,10 +644,10 @@ async function startSession(number, { requestCode = false, requestQr = false, br
         // socket invalidates earlier codes and can trigger WhatsApp's
         // "Couldn't link device" / code limit. On failure the outer
         // catch retries with a fresh socket + clean creds.
-        await Promise.race([entry._readyPromise, new Promise((r) => setTimeout(r, 10000))]);
-        if (entry.sock !== sock) throw new Error(entry.lastPairError || 'Connection closed before pairing code.');
+        await Promise.race([entry._readyPromise, new Promise((r) => setTimeout(r, 30000))]);
+        if (entry.sock !== sock) throw new Error(entry.lastPairError || `Connection closed before pairing code (disconnect ${entry.lastDisconnectCode || 'unknown'}).`);
         if (!entry.qrSeenAt || sock.ws?.readyState !== 1) {
-          throw new Error('Pairing socket was not ready (no handshake yet). Wait a minute and tap Generate once.');
+          throw new Error(`Pairing socket was not ready (no handshake yet, disconnect ${entry.lastDisconnectCode || 'none'}, ws ${sock.ws?.readyState ?? 'none'}). Wait a minute and tap Generate once.`);
         }
         await new Promise((r) => setTimeout(r, 500));
         logEvent('info', `requesting pairing code for …${tail4(number)} ws=${sock.ws?.readyState} qrSeen=${Boolean(entry.qrSeenAt)} identity=${(entry.browserIdentity || []).join('/')}`, { number: tail4(number) });
