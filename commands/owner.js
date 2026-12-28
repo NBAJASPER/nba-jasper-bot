@@ -28,6 +28,7 @@ export default [
   cmd('autoread', [], 'Auto-read messages on/off', toggle('autoread', 'Autoread', '👀')),
   cmd('autotyping', [], 'Auto-typing on/off for group/private chat (.autotyping gc/private on/off)', presenceToggle({ command: 'autotyping', gcKey: 'autotypingGc', privateKey: 'autotypingPrivate', label: 'Autotyping', emoji: '⌨️' })),
   cmd('anticall', [], 'Reject calls on/off', toggle('anticall', 'Anticall', '📵')),
+  cmd('antidelete', ['antidel'], 'Recover deleted messages on/off for group/private chat (.antidelete gc/private on/off)', presenceToggle({ command: 'antidelete', gcKey: 'antideleteGc', privateKey: 'antideletePrivate', label: 'Anti-delete', emoji: '🗑️' })),
   cmd('restart', [], 'Restart the bot', async (ctx) => {
     await ctx.reply('♻️ Restarting... (the panel/pm2 will bring it back; if you run it manually, start it again)');
     setTimeout(() => process.exit(0), 500);
@@ -35,7 +36,7 @@ export default [
   cmd('broadcast', ['bc'], 'Broadcast (disabled, anti-spam)', async (ctx) =>
     ctx.reply('🚫 *Broadcast is disabled in this bot.*\nBulk messages are the fastest way to get a WhatsApp ban. Message your customers normally, or use the WhatsApp Business broadcast list in the app.')),
   cmd('settings', [], 'Show bot settings', async (ctx) =>
-    ctx.reply(`⚙️ *Settings*\nMode: ${ctx.settings.mode || 'private (config)'}\nAutoread: ${ctx.settings.autoread ? 'ON' : 'OFF'}\nAutotyping: gc ${ctx.settings.autotypingGc ? 'ON' : 'OFF'} · private ${ctx.settings.autotypingPrivate ? 'ON' : 'OFF'}\nAlways online: gc ${ctx.settings.alwaysOnlineGc ? 'ON' : 'OFF'} · private ${ctx.settings.alwaysOnlinePrivate ? 'ON' : 'OFF'}\nBlue tick (premium): gc ${ctx.settings.bluetickGc ? 'ON' : 'OFF'} · private ${ctx.settings.bluetickPrivate ? 'ON' : 'OFF'}\nAnticall: ${ctx.settings.anticall ? 'ON' : 'OFF'}\nAutoreply: ${ctx.settings.autoreply === null ? 'AUTO' : ctx.settings.autoreply ? 'ON' : 'OFF'}\nPrefix: ${ctx.settings.prefix || config.prefix}`)),
+    ctx.reply(`⚙️ *Settings*\nMode: ${ctx.settings.mode || 'private (config)'}\nAutoread: ${ctx.settings.autoread ? 'ON' : 'OFF'}\nAutotyping: gc ${ctx.settings.autotypingGc ? 'ON' : 'OFF'} · private ${ctx.settings.autotypingPrivate ? 'ON' : 'OFF'}\nAlways online: gc ${ctx.settings.alwaysOnlineGc ? 'ON' : 'OFF'} · private ${ctx.settings.alwaysOnlinePrivate ? 'ON' : 'OFF'}\nBlue tick (premium): gc ${ctx.settings.bluetickGc ? 'ON' : 'OFF'} · private ${ctx.settings.bluetickPrivate ? 'ON' : 'OFF'}\nAnti-delete: gc ${ctx.settings.antideleteGc ? 'ON' : 'OFF'} · private ${ctx.settings.antideletePrivate ? 'ON' : 'OFF'}\nAnticall: ${ctx.settings.anticall ? 'ON' : 'OFF'}\nAutoreply: ${ctx.settings.autoreply === null ? 'AUTO' : ctx.settings.autoreply ? 'ON' : 'OFF'}\nPrefix: ${ctx.settings.prefix || config.prefix}`)),
 
   cmd('autoreply', [], 'Store keyword auto-reply on/off', async (ctx) => {
     const v = (ctx.args[0] || '').toLowerCase();
