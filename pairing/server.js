@@ -39,7 +39,7 @@ const LOCAL_PAIRING = process.env.LOCAL_PAIRING !== '0';
 // (e.g. ['Android','Chrome','120.0'], ['Windows','Chrome','120.0']) can make
 // WhatsApp close the pairing socket with 401 -> "Couldn't link device".
 const BROWSER_IDENTITIES = {
-  'mac-desktop': ['Mac OS', 'Desktop', '14.4.1'], 'mac-chrome': ['Mac OS', 'Chrome', '14.4.1'], 'mac-safari': ['Mac OS', 'Safari', '14.4.1'],
+  'mac-chrome': ['Mac OS', 'Chrome', '14.4.1'], 'mac-safari': ['Mac OS', 'Safari', '14.4.1'],
   'android-chrome': ['Windows', 'Chrome', '10.0.22631'], // shows Chrome; no Android platform in Baileys
   'windows-chrome': ['Windows', 'Chrome', '10.0.22631'],
   'ubuntu-chrome': ['Ubuntu', 'Chrome', '22.04.4'],
@@ -1232,7 +1232,7 @@ app.post('/api/repair', async (req, res) => {
     }
     const entry = await startSession(number, {
       requestCode: true,
-      browserIdentity: storedIdentity(number) || validIdentity(config.browserIdentity) || BROWSER_IDENTITIES['mac-desktop'],
+      browserIdentity: storedIdentity(number) || validIdentity(config.browserIdentity) || BROWSER_IDENTITIES['mac-safari'],
     });
     if (!user.manageNumber) entry.github = user.login;
     entry.pairToken = crypto.randomUUID();
@@ -1261,7 +1261,7 @@ app.post('/pair', async (req, res) => {
   const method = req.body?.method === 'qr' ? 'qr' : 'code';
   const number = normalizeNumber(req.body?.number);
   const browserIdentity = identityForHint(req.body?.deviceHint) || storedIdentity(number)
-    || validIdentity(config.browserIdentity) || BROWSER_IDENTITIES['mac-desktop'];
+    || validIdentity(config.browserIdentity) || BROWSER_IDENTITIES['mac-safari'];
   if (!ALLOW_GUEST_PAIRING && !user) {
     if (!OAUTH_CONFIGURED) return res.status(503).json({ error: 'GitHub sign-in is required on this server but is not set up yet.', code: 'auth_not_configured' });
     return res.status(401).json({ error: 'Sign in with GitHub first, then enter your number.', code: 'auth_required' });
