@@ -502,7 +502,7 @@ async function startSession(number, { requestCode = false, requestQr = false, br
     entry.lastEventAt = Date.now();
     entry.detachHandler = entry.handler.attach(sock);
     sock.ev.on('creds.update', saveCreds);
-    sock.ev.on('messages.upsert', ({ messages, type }) => { entry.lastEventAt = Date.now(); entry.msgCache = entry.msgCache || new Map(); for (const m of messages || []) { if (m.key?.id && m.message) entry.msgCache.set(m.key.id, m.message); } while (entry.msgCache.size > 500) entry.msgCache.delete(entry.msgCache.keys().next().value); entry.lastInboundAt = Date.now(); entry.debugMsgs = [...(entry.debugMsgs || []), ...(messages || []).map((m) => ({ type, fromMe: Boolean(m.key?.fromMe), jid: String(m.key?.remoteJid || '').slice(-12), text: String(m.message?.conversation || m.message?.extendedTextMessage?.text || '').slice(0, 20), at: new Date().toISOString() }))].slice(-10); });
+    sock.ev.on('messages.upsert', ({ messages, type }) => { entry.lastEventAt = Date.now(); logRing.push({ at: new Date().toISOString(), level: 'info', msg: '[wire] upsert type=' + type + ' n=' + (messages || []).length + ' fromMe=' + (messages || []).some((m) => m.key?.fromMe) + ' kinds=' + (messages || []).map((m) => Object.keys(m.message || {}).join(',')).join('|'), number: entry.number }); entry.msgCache = entry.msgCache || new Map(); for (const m of messages || []) { if (m.key?.id && m.message) entry.msgCache.set(m.key.id, m.message); } while (entry.msgCache.size > 500) entry.msgCache.delete(entry.msgCache.keys().next().value); entry.lastInboundAt = Date.now(); entry.debugMsgs = [...(entry.debugMsgs || []), ...(messages || []).map((m) => ({ type, fromMe: Boolean(m.key?.fromMe), jid: String(m.key?.remoteJid || '').slice(-12), text: String(m.message?.conversation || m.message?.extendedTextMessage?.text || '').slice(0, 20), at: new Date().toISOString() }))].slice(-10); });
 
     sock.ev.on('connection.update', (update) => {
       if (entry.sock !== sock) return; // stale socket
@@ -1439,7 +1439,7 @@ app.get('/api/logs', requireAdmin, (req, res) => {
 });
 app.get('/admin/logs', requireAdmin, (req, res) => res.json({ logs: logRing.slice(-100) }));
 
-app.delete('/admin/sessions/:number', requireAdmin, (req, res) => {
+app.get('/admin/debug', requireAdmin, (req, res) => { res.json({ sessions: [...sessions.entries()].map(([number, s]) => ({ number, status: s.status, lastInboundAt: s.lastInboundAt || null, lastEventAt: s.lastEventAt || null, debugMsgs: s.debugMsgs || [] })) }); }); app.post('/admin/probe', requireAdmin, async (req, res) => { const list = [...sessions.entries()].filter(([, s]) => s.sock && s.status === 'online'); if (list.length < 2) return res.status(409).json({ error: 'need 2 online sessions' }); const [[fromNumber, from], [toNumber]] = list; await from.sock.sendMessage(toNumber + '@s.whatsapp.net', { text: '.ping' }); logRing.push({ at: new Date().toISOString(), level: 'info', msg: '[probe] sent .ping', number: fromNumber }); res.json({ ok: true }); }); app.delete('/admin/sessions/:number', requireAdmin, (req, res) => {
   const number = String(req.params.number).replace(/\D/g, '');
   stopSession(number);
   res.json({ ok: true });
