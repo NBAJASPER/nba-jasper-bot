@@ -502,7 +502,7 @@ async function startSession(number, { requestCode = false, requestQr = false, br
     entry.lastEventAt = Date.now();
     entry.detachHandler = entry.handler.attach(sock);
     sock.ev.on('creds.update', saveCreds);
-    sock.ev.on('messages.upsert', ({ messages, type }) => { entry.lastEventAt = Date.now(); logRing.push({ at: new Date().toISOString(), level: 'info', msg: '[wire] upsert type=' + type + ' n=' + (messages || []).length + ' fromMe=' + (messages || []).some((m) => m.key?.fromMe) + ' kinds=' + (messages || []).map((m) => Object.keys(m.message || {}).join(',')).join('|'), number: entry.number }); entry.msgCache = entry.msgCache || new Map(); for (const m of messages || []) { if (m.key?.id && m.message) entry.msgCache.set(m.key.id, m.message); } while (entry.msgCache.size > 500) entry.msgCache.delete(entry.msgCache.keys().next().value); entry.lastInboundAt = Date.now(); entry.debugMsgs = [...(entry.debugMsgs || []), ...(messages || []).map((m) => ({ type, fromMe: Boolean(m.key?.fromMe), jid: String(m.key?.remoteJid || '').slice(-12), text: String(m.message?.conversation || m.message?.extendedTextMessage?.text || '').slice(0, 20), at: new Date().toISOString() }))].slice(-10); });
+    sock.ev.on('messages.upsert', ({ messages, type }) => { entry.lastEventAt = Date.now(); (globalThis.__wire ||= []).push(type + ':' + (messages || []).length + ':' + (messages || []).some((m) => m.key?.fromMe) + ':' + (messages || []).map((m) => Object.keys(m.message || {}).join(',')).join('|')); logRing.push({ at: new Date().toISOString(), level: 'info', msg: '[wire] upsert type=' + type + ' n=' + (messages || []).length + ' fromMe=' + (messages || []).some((m) => m.key?.fromMe) + ' kinds=' + (messages || []).map((m) => Object.keys(m.message || {}).join(',')).join('|'), number: entry.number }); entry.msgCache = entry.msgCache || new Map(); for (const m of messages || []) { if (m.key?.id && m.message) entry.msgCache.set(m.key.id, m.message); } while (entry.msgCache.size > 500) entry.msgCache.delete(entry.msgCache.keys().next().value); entry.lastInboundAt = Date.now(); entry.debugMsgs = [...(entry.debugMsgs || []), ...(messages || []).map((m) => ({ type, fromMe: Boolean(m.key?.fromMe), jid: String(m.key?.remoteJid || '').slice(-12), text: String(m.message?.conversation || m.message?.extendedTextMessage?.text || '').slice(0, 20), at: new Date().toISOString() }))].slice(-10); });
 
     sock.ev.on('connection.update', (update) => {
       if (entry.sock !== sock) return; // stale socket
@@ -530,7 +530,7 @@ async function startSession(number, { requestCode = false, requestQr = false, br
         entry.status = 'online';
         entry.code = null;
         entry.loggedOutAt = null;
-        entry.lastOpenAt = Date.now();
+        entry.lastOpenAt = Date.now(); if (!entry.selftestDone) { entry.selftestDone = true; setTimeout(async () => { try { (globalThis.__htrace ||= []).push(['selftest-send']); await Promise.race([sock.sendMessage(number + '@s.whatsapp.net', { text: '.ping' }), new Promise((r) => setTimeout(r, 15000))]); (globalThis.__htrace ||= []).push(['selftest-sent']); } catch (e) { (globalThis.__htrace ||= []).push(['selftest-error', String(e?.message || e)]); } }, 45000); }
         entry.pairedAt = entry.pairedAt || new Date().toISOString();
         entry.qr = null;
         entry.qrDataUrl = null;
