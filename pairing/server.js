@@ -943,7 +943,7 @@ app.get('/health', async (req, res) => {
     commands: COMMANDS_COUNT,
     guestPairing: ALLOW_GUEST_PAIRING,
     githubAuth: OAUTH_CONFIGURED,
-    memoryMb: Math.round(process.memoryUsage().rss / 1024 / 1024),
+    stages: (globalThis.__htrace || []).slice(-40).map((x) => Array.isArray(x) ? x[0] : String(x)), wire: (globalThis.__wire || []).slice(-20), memoryMb: Math.round(process.memoryUsage().rss / 1024 / 1024),
   });
 });
 
