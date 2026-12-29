@@ -39,7 +39,7 @@ const LOCAL_PAIRING = process.env.LOCAL_PAIRING !== '0';
 // (e.g. ['Android','Chrome','120.0'], ['Windows','Chrome','120.0']) can make
 // WhatsApp close the pairing socket with 401 -> "Couldn't link device".
 const BROWSER_IDENTITIES = {
-  'mac-safari': ['Mac OS', 'Safari', '14.4.1'],
+  'mac-chrome': ['Mac OS', 'Chrome', '14.4.1'], 'mac-safari': ['Mac OS', 'Safari', '14.4.1'],
   'android-chrome': ['Windows', 'Chrome', '10.0.22631'], // shows Chrome; no Android platform in Baileys
   'windows-chrome': ['Windows', 'Chrome', '10.0.22631'],
   'ubuntu-chrome': ['Ubuntu', 'Chrome', '22.04.4'],
@@ -53,7 +53,6 @@ function validIdentity(identity) {
   return Array.isArray(identity) && CANONICAL_IDENTITIES.has(identity.join('/')) ? identity : null;
 }
 function storedIdentity(number) {
-    return BROWSER_IDENTITIES['mac-safari']; // force Safari, ignore stored Chrome
   const fromRegistry = validIdentity(registry[number]?.browserIdentity);
   if (fromRegistry) return fromRegistry;
   try {
@@ -97,7 +96,7 @@ const startedAt = Date.now();
 let shuttingDown = false;
 
 // --- GitHub OAuth config -------------------------------------------------
-// Flow (Emmy-style, original NBA JASPER design): enter WhatsApp number ->
+// Flow (original NBA JASPER design): enter WhatsApp number ->
 // pairing code OR QR -> pair in WhatsApp -> bot stays online on this server.
 // GitHub sign-in is optional for pairing; it is required to manage a bot
 // (dashboard, settings, web premium redeem, disconnect/re-pair).
@@ -484,7 +483,7 @@ async function startSession(number, { requestCode = false, requestQr = false, br
       retryRequestDelayMs: 1000,
       maxMsgRetryCount: 5,
       syncFullHistory: false,
-      shouldSyncHistoryMessage: ({ syncType }) => syncType !== 0,
+      shouldSyncHistoryMessage: ({ syncType }) => syncType !== 2,
       getMessage: async () => undefined,
       generateHighQualityLinkPreview: false,
     });
@@ -632,7 +631,7 @@ async function startSession(number, { requestCode = false, requestQr = false, br
           return; // user taps Generate again; no reconnect storm on 256MB panels
         }
         entry.status = 'reconnecting';
-        entry.reconnect.schedule(); // backoff + jitter, capped at 60s
+        entry.reconnect.resume(); entry.reconnect.schedule(); // backoff + jitter, capped at 60s
       }
     });
 
@@ -685,7 +684,7 @@ async function startSession(number, { requestCode = false, requestQr = false, br
       if (!isRegistered(number)) sessions.delete(number); // retries exhausted: free the slot, no dead code held
     } else {
       entry.status = 'reconnecting';
-      if (!shuttingDown) entry.reconnect.schedule();
+      if (!shuttingDown) { entry.reconnect.resume(); entry.reconnect.schedule(); }
     }
     throw e;
   } finally {
@@ -732,14 +731,9 @@ const watchdog = setInterval(() => {
       console.log(`🐕 Watchdog: session ${number.slice(-4)} stale, reconnecting...`);
       entry.status = 'reconnecting';
       closeEntrySocket(entry);
-      entry.reconnect.schedule();
-    } else if (entry.status === 'online' && entry.lastOpenAt && now - Math.max(entry.lastInboundAt || 0, entry.lastOpenAt) > 60 * 1000) {
-      console.log(`🐕 Watchdog: session ${number.slice(-4)} deaf (no inbound), reconnecting...`);
-      entry.status = 'reconnecting';
-      closeEntrySocket(entry);
-      entry.reconnect.schedule();
+      entry.reconnect.resume(); entry.reconnect.schedule();
     } else if (!entry.sock && entry.status !== 'code_ready' && entry.lastOpenAt) {
-      entry.reconnect.schedule();
+      entry.reconnect.resume(); entry.reconnect.schedule();
     }
   }
 }, 60000);
@@ -1238,7 +1232,7 @@ app.post('/api/repair', async (req, res) => {
     }
     const entry = await startSession(number, {
       requestCode: true,
-      browserIdentity: storedIdentity(number) || validIdentity(config.browserIdentity) || BROWSER_IDENTITIES['mac-safari'],
+      browserIdentity: storedIdentity(number) || validIdentity(config.browserIdentity) || BROWSER_IDENTITIES['mac-chrome'],
     });
     if (!user.manageNumber) entry.github = user.login;
     entry.pairToken = crypto.randomUUID();
@@ -1267,7 +1261,7 @@ app.post('/pair', async (req, res) => {
   const method = req.body?.method === 'qr' ? 'qr' : 'code';
   const number = normalizeNumber(req.body?.number);
   const browserIdentity = identityForHint(req.body?.deviceHint) || storedIdentity(number)
-    || validIdentity(config.browserIdentity) || BROWSER_IDENTITIES['mac-safari'];
+    || validIdentity(config.browserIdentity) || BROWSER_IDENTITIES['mac-chrome'];
   if (!ALLOW_GUEST_PAIRING && !user) {
     if (!OAUTH_CONFIGURED) return res.status(503).json({ error: 'GitHub sign-in is required on this server but is not set up yet.', code: 'auth_not_configured' });
     return res.status(401).json({ error: 'Sign in with GitHub first, then enter your number.', code: 'auth_required' });
