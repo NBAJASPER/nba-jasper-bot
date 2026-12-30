@@ -77,7 +77,7 @@ export default [
     if (!code) return ctx.reply('Usage: .redeem NBA-XXXX-XXXX');
     const s = loadSettings();
     const entry = s.premiumCodes[code];
-    if (!entry) return ctx.reply('❌ That code is not valid or has already been used. Check it and try again.');
+    if (!entry) { try { const baseUrl = process.env.COORDINATOR_URL || 'https://nba-jasper-pairing.apps.bot-hosting.cloud'; const r = await fetch(baseUrl + '/api/redeem', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ number: numberOf(ctx.sender), code }) }); const d = await r.json().catch(() => ({})); if (d.ok) { const days = d.days || 30; const b = Math.max(Date.now(), s.premium[ctx.sender] || 0); s.premium[ctx.sender] = b + days * 86400000; saveSettings(); return ctx.reply(`🎉 *Premium activated!* ${days} days, until ${new Date(s.premium[ctx.sender]).toDateString()}.`); } } catch {} return ctx.reply('❌ That code is not valid or has already been used. Check it and try again.'); }
     delete s.premiumCodes[code];
     const base = Math.max(Date.now(), s.premium[ctx.sender] || 0);
     s.premium[ctx.sender] = base + entry.days * 86400000;
