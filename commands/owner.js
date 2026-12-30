@@ -54,7 +54,7 @@ export default [
   }),
   cmd('addpremium', ['addprem'], 'Give premium for N days', async (ctx) => {
     const [target] = targetJids(ctx);
-    const days = parseInt(ctx.args.find((a) => /^\d+$/.test(a)) || '30', 10);
+    const nums = ctx.args.filter((a) => /^\d+$/.test(a)).map((a) => parseInt(a, 10)); const days = nums[0] || 30; const count = Math.min(Math.max(nums[1] || 1, 1), 50);
     if (!target) return ctx.reply('Usage: .addpremium @user 30');
     const base = Math.max(Date.now(), loadSettings().premium[target] || 0);
     loadSettings().premium[target] = base + days * 86400000;
