@@ -8,13 +8,13 @@ import fun from './fun.js';
 import economy from './economy.js';
 import tools from './tools.js';
 import owner from './owner.js';
-import premium from './premium.js';
+import premium from './premium.js';import premiumExtra from './premium-extra.js';
 import extraAnime from './extra-anime.js';
 import extraFun from './extra-fun.js';
 import extraTools from './extra-tools.js';
 import extraMisc from './extra-misc.js';
 
-export const allCommands = [...general, ...store, ...order, ...group, ...fun, ...economy, ...tools, ...extraAnime, ...extraFun, ...extraTools, ...premium, ...extraMisc, ...owner];
+export const allCommands = [...general, ...store, ...order, ...group, ...fun, ...economy, ...tools, ...extraAnime, ...extraFun, ...extraTools, ...premium, ...premiumExtra, ...extraMisc, ...owner];
 
 export const registry = new Map();
 for (const c of allCommands) {
