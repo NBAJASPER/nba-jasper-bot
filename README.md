@@ -6,23 +6,23 @@
 
 Original WhatsApp MD-style bot for **NBA JASPER TECH STORE** — `.menu` with categories, store prices, group tools, games, fun, tools and owner controls.
 
-**Owner:** NBAJASPER · **Website:** https://nbajasper.github.io/nba-jasper-bot/ · **Store:** https://nba-jasper-tech-store.neocities.org/ · **TikTok:** @nba_jasper
+**Owner:** NBAJASPER · **Website:** https://nbajasper.github.io/nba-jasper-bot/ · **Store:** https://nba-jasper-tech-store.neocities.org/ · **TikTok:** @nba_jasper · **Studio:** https://nbajasper.github.io/nba-jasper-tech-studio/ · **Portfolio:** https://nbajasper.github.io/nba-jasper-portfolio/
 
 ## 🚀 Get your bot online in 1 minute
 
 **No Session ID. No zip. No stress.**
 
-1. **Pairing site (live):** [👉 Deploy free](https://nba-jasper-bot-production.up.railway.app/) — enter your number, pair by code or QR, bot starts. No GitHub needed to pair.
+1. **Pairing site (live):** [👉 Deploy free](https://nba-jasper-pairing.apps.bot-hosting.cloud/) — enter your number, pair by code or QR, bot starts. No GitHub needed to pair.
 2. **Save your 8-character bot password** shown at pairing — use number + password in Bot Settings to manage, or sign in with GitHub.
 3. **Pair in WhatsApp** → Settings → Linked devices → Link a device → **Link with phone number** (or scan QR). Done — send `.menu`.
 
 ### Deploy options
 
-[![Get pairing code](https://img.shields.io/badge/🔗_Get_pairing_code-Live-e8c476?style=for-the-badge)](https://nba-jasper-bot-production.up.railway.app/)
+[![Get pairing code](https://img.shields.io/badge/🔗_Get_pairing_code-Live-e8c476?style=for-the-badge)](https://nba-jasper-pairing.apps.bot-hosting.cloud/)
 [![Deploy on Bot-Hosting](https://img.shields.io/badge/🚀_Deploy-Bot--Hosting_free_panel-2ea44f?style=for-the-badge)](https://bot-hosting.net/whatsapp-bot-hosting)
 [![GitHub repo](https://img.shields.io/badge/⭐_GitHub-NBAJASPER%2Fnba--jasper--bot-181717?style=for-the-badge&logo=github)](https://github.com/NBAJASPER/nba-jasper-bot)
 
-- **Pairing site (easiest for users, live):** https://nba-jasper-bot-production.up.railway.app/ — enter number, pair code/QR, manage with bot password or GitHub.
+- **Pairing site (easiest for users, live):** https://nba-jasper-pairing.apps.bot-hosting.cloud/ — enter number, pair code/QR, manage with bot password or GitHub.
 - **Secondary pairing site (Bot-Hosting):** https://nba-jasper-pairing.apps.bot-hosting.cloud/- **Bot-Hosting free panel:** free Node.js deployment (256MB, renew every 4 days) — good for testing / a few users.
 - **Solare VPS:** a free/cheap VPS (for example Solare, paid with Sun from daily check-ins/redeem codes) fits many more paired users than a free panel. Install Node.js 18+, clone this repo, set env vars, run `npm install && npm run pair`, keep it awake with a process manager (for example `pm2`).
 - **PC / Termux / any VPS:** `git clone https://github.com/NBAJASPER/nba-jasper-bot.git && cd nba-jasper-bot && npm install && npm run pair` for the pairing site, or `npm start` for a single bot.
