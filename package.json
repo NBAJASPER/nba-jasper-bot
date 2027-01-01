@@ -8,7 +8,7 @@
     "sharp": "^0.33.5",
     "express": "^4.21.2"
   },
-  "description": "NBA JASPER BOT v3 - 396-command WhatsApp MD-style bot with store orders, anime reactions, maker/audio tools, economy, premium and easy pairing server",
+  "description": "NBA JASPER BOT v4 - WhatsApp MD-style bot, daily work in seconds: store orders, school, business, games, group tools, premium and easy pairing server",
   "engines": {
     "node": ">=18"
   },
@@ -19,8 +19,9 @@
     "check": "for f in index.js config.js commands/*.js lib/*.js pairing/server.js; do node --check $f || exit 1; done; echo All files OK",
     "dev": "node --watch index.js",
     "start": "node index.js",
-    "pair": "node pairing/server.js"
+    "pair": "node pairing/server.js",
+    "test": "node --test tests/v4daily.test.js tests/v4batch2.test.js tests/v4batch3.test.js"
   },
   "type": "module",
-  "version": "3.0.0"
+  "version": "4.0.0"
 }

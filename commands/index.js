@@ -13,8 +13,11 @@ import extraAnime from './extra-anime.js';
 import extraFun from './extra-fun.js';
 import extraTools from './extra-tools.js';
 import extraMisc from './extra-misc.js';
+import v4daily from './v4daily.js';
+import v4batch2 from './v4batch2.js';
+import v4batch3 from './v4batch3.js';
 
-export const allCommands = [...general, ...store, ...order, ...group, ...fun, ...economy, ...tools, ...extraAnime, ...extraFun, ...extraTools, ...premium, ...extraMisc, ...owner];
+export const allCommands = [...general, ...store, ...order, ...group, ...fun, ...economy, ...tools, ...extraAnime, ...extraFun, ...extraTools, ...premium, ...extraMisc, ...v4daily, ...v4batch2, ...v4batch3, ...owner];
 
 export const registry = new Map();
 for (const c of allCommands) {

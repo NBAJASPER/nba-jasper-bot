@@ -375,8 +375,12 @@ export default [
   }),
 
   // ---------- STORE extra ----------
-  cmd('prices', ['pricelist'], 'STORE', 'Full store price list', async (ctx) =>
-    ctx.reply(`💰 *${config.store.name} — Prices*\n🎯 Sensitivity Setup: *₦5,000*\n🏆 Rank Up: *₦50/star* (Heroic 30→40 ₦500, 100+ stars ₦100/star)\n💎 Diamonds by UID: 110–2,420 packs\n📶 Data: MTN 1GB ₦500 · Airtel 2GB ₦900 · Glo 1GB ₦300 · 9mobile 1GB ₦550\n🔋 20,000mAh Power Bank: *₦10,000*\n🌐 Website: from *₦10,000* (promo)\n\nOrder: .order or WhatsApp ${config.store.whatsapp}`)),
+  cmd('prices', [], 'STORE', 'Full store price list', async (ctx) => {
+    const o = loadSettings().v4Owner || {};
+    const overrides = Object.entries(o.prices || {}).map(([k, v]) => `• ${k}: *₦${Number(v).toLocaleString()}*`).join('\n');
+    const promo = o.promo && o.promo.expiry >= new Date().toISOString().slice(0, 10) ? `\n🔥 Promo: ${o.promo.text} (until ${o.promo.expiry})` : '';
+    return ctx.reply(`💰 *${config.store.name} — Prices*\n🎯 Medium Sensitivity + Tweak: *₦2,000* · High Sensitivity: *₦7,000*\n🏆 Rank Up: *₦50/star* (Heroic 30→40 ₦500, 100+ stars ₦100/star, squad play, no login)\n💎 Diamonds by UID: 110 ₦1,471 · 231 ₦2,942 · 583 ₦7,355 · 1,188 ₦14,710 · 2,420 ₦29,420\n📶 Data: MTN 1GB ₦500/2GB ₦900/5GB ₦1,850 · Airtel 2GB ₦900/5GB ₦2,150 · Glo 1GB ₦300/2.5GB ₦480 · 9mobile 1GB ₦550\n🔋 20,000mAh Power Bank: *₦10,000*\n🌐 Website promo to 1 Feb 2027: Landing ₦10,000 · Business ₦30,000 · Store ₦60,000\n\nOrder: .order or WhatsApp ${config.store.whatsapp}\nPrices can change — confirm before you pay.${overrides ? `\n\nUpdated prices:\n${overrides}` : ''}${promo}`);
+  }),
   cmd('promo', ['promos', 'offers'], 'STORE', 'Current store promos', async (ctx) =>
     ctx.reply(`🔥 *Current Promos*\n🌐 Website Creation promo until February 1st: Landing ₦10,000 · Business ₦30,000 · Store ₦60,000\n🔋 20,000mAh Power Bank: ₦10,000\n📶 Cheap data from ₦300\n\n🌐 ${config.store.website}`)),
   cmd('referral', ['refer'], 'STORE', 'Refer friends to the store', async (ctx) =>
@@ -391,7 +395,7 @@ export default [
     const ok = uid.length >= 8 && uid.length <= 12;
     return ctx.reply(ok ? `✅ UID *${uid}* looks correct (${uid.length} digits). Send it with your diamond pack to order.` : `⚠️ UID *${uid}* looks wrong (${uid.length} digits). Free Fire UIDs are usually 8–12 digits. Check your profile.`);
   }),
-  cmd('starcalc', ['rankcalc'], 'STORE', 'Calculate rank-up price', async (ctx) => {
+  cmd('starcalc', [], 'STORE', 'Calculate rank-up price', async (ctx) => {
     const stars = parseInt(ctx.args[0], 10);
     if (!stars || stars <= 0) return ctx.reply('Usage: .starcalc 20  (how many stars?)');
     const price = stars === 10 ? 500 : stars >= 100 ? stars * 100 : stars * 50;

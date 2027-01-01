@@ -127,7 +127,7 @@ export default [
     if (state.wrong >= 6) { hangmanState.delete(ctx.jid); return ctx.reply(`💀 Game over! The word was *${state.word}*`); }
     return ctx.reply(`🪢 ${shown}\nWrong: ${state.wrong}/6 · Guessed: ${[...state.guessed].join(', ')}`);
   }),
-  cmd('math', ['mathquiz'], 'GAMES', 'Math quiz', async (ctx) => {
+  cmd('math', [], 'GAMES', 'Math quiz', async (ctx) => {
     if (ctx.text && mathState.has(ctx.jid)) {
       const ans = mathState.get(ctx.jid);
       mathState.delete(ctx.jid);

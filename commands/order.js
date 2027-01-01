@@ -3,7 +3,7 @@ import { startOrder, cancelOrder, lastOrder, orderSummary, pendingOrders } from 
 const cmd = (name, aliases, desc, run) => ({ name, aliases, category: 'STORE', desc, run });
 
 export default [
-  cmd('order', ['buyservice', 'checkout'], 'Guided store order flow', async (ctx) => ctx.reply(startOrder((ctx.orderKey || ctx.sender)))),
+  cmd('order', ['buyservice', 'checkout'], 'Guided store order flow: .order or .order sensitivity', async (ctx) => ctx.reply(startOrder((ctx.orderKey || ctx.sender), ctx.text))),
   cmd('cancelorder', [], 'Cancel current order flow', async (ctx) =>
     ctx.reply(cancelOrder((ctx.orderKey || ctx.sender)) ? '❌ Order cancelled.' : 'You have no order in progress. Type .order to start.')),
   cmd('myorder', ['lastorder'], 'Show your last order', async (ctx) => {

@@ -2,6 +2,7 @@ import { config } from '../config.js';
 import { pick, formatUptime, fetchText, numberOf } from '../lib/utils.js';
 import { jokes, facts, quotes, eightBall } from '../lib/fun.js';
 import { isPremium } from '../lib/settings.js';
+import { businessQuoteText } from '../lib/v4daily.js';
 
 const cmd = (name, aliases, category, desc, run, opts = {}) => ({ name, aliases, category, desc, run, ...opts });
 
@@ -17,7 +18,11 @@ export default [
     ctx.reply(`👑 *Owner:* ${ctx.settings.ownerName || config.ownerName}\n📲 WhatsApp: ${config.store.whatsapp}\n🔗 ${config.store.whatsappLink}\n🎮 Store: ${config.store.name}\n🌐 ${config.store.website}\n🎵 TikTok: ${config.store.tiktok}`)),
   cmd('joke', ['jokes'], 'GENERAL', 'Random joke', async (ctx) => ctx.reply(`😂 ${pick(jokes)}`)),
   cmd('fact', ['facts'], 'GENERAL', 'Random fact', async (ctx) => ctx.reply(`🧠 ${pick(facts)}`)),
-  cmd('quote', [], 'GENERAL', 'Motivational quote', async (ctx) => ctx.reply(pick(quotes))),
+  cmd('quote', [], 'GENERAL', 'Motivational quote, or business quotation: .quote website business (premium)', async (ctx) => {
+    if (!ctx.text) return ctx.reply(pick(quotes));
+    if (!ctx.isPremium) return ctx.reply('👑 *Premium command.* Business quotations (.quote website business) are for premium users. Type .premium for pricing (₦1,000/30 days).');
+    return ctx.reply(businessQuoteText(ctx.text));
+  }),
   cmd('8ball', ['eightball'], 'GENERAL', 'Ask the magic 8-ball', async (ctx) => {
     if (!ctx.text) return ctx.reply('🎱 Ask a question: .8ball Will I win today?');
     return ctx.reply(`🎱 *Question:* ${ctx.text}\n*Answer:* ${pick(eightBall)}`);
@@ -49,7 +54,7 @@ export default [
     ctx.reply(config.channelLink ? `📣 *NBA JASPER BOT Updates*\nJoin the official channel for new commands and announcements:\n${config.channelLink}` : '📣 Official updates channel coming soon.')),
   cmd('menu2', ['textmenu'], 'GENERAL', 'Text-only menu', async (ctx) => ctx.showMenu(true)),
   cmd('version', ['ver'], 'GENERAL', 'Bot version', async (ctx) =>
-    ctx.reply(`🤖 *${ctx.settings.botName || config.botName}* v3.0.0 — 380 Commands Edition 🔥\nType ${ctx.prefix}menu to explore.`)),
+    ctx.reply(`🤖 *${ctx.settings.botName || config.botName}* v4.0.0 — ${ctx.commandCount || ''} Commands Edition 🔥\nDaily work in seconds. Type ${ctx.prefix}menu to explore.`)),
   cmd('mypremium', ['premiumstatus'], 'GENERAL', 'Check your premium status', async (ctx) =>
     ctx.reply(ctx.isOwner || isPremium(ctx.sender)
       ? '👑 You have premium access. Enjoy .imagine and .logo!'

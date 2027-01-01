@@ -1,6 +1,7 @@
 import { pick, numberOf, targetJids } from '../lib/utils.js';
 import { economyOf, saveSettings } from '../lib/settings.js';
 import { getGroupMetadata } from '../lib/groupmeta.js';
+import { captionText } from '../lib/v4daily.js';
 
 const cmd = (name, aliases, category, desc, run, opts = {}) => ({ name, aliases, category, desc, run, ...opts });
 const rand = (min, max) => min + Math.floor(Math.random() * (max - min + 1));
@@ -167,8 +168,10 @@ export default [
   cmd('mood', [], 'FUN', 'Random mood', async (ctx) => ctx.reply(`🎭 Your mood: *${pick(moods)}*`)),
   cmd('gamertag', ['ign'], 'FUN', 'Generate a gamer tag', async (ctx) =>
     ctx.reply(`🎮 Your gamer tag: *${pick(tagParts)}${pick(tagEnds)}${rand(10, 99)}*\nWant another? Type .gamertag again.`)),
-  cmd('caption', [], 'FUN', 'Gaming caption for your post', async (ctx) => ctx.reply(`📸 ${pick(captions)}`)),
-  cmd('hashtag', ['hashtags'], 'FUN', 'Hashtags for your post', async (ctx) => {
+  cmd('caption', [], 'FUN', 'Caption for your post: .caption bot v4 (no topic = random gaming caption)', async (ctx) => {
+    return ctx.reply(captionText(ctx.text) || `📸 ${pick(captions)}`);
+  }),
+  cmd('hashtag', [], 'FUN', 'Hashtags for your post', async (ctx) => {
     const topic = (ctx.args[0] || 'freefire').replace(/[^a-z0-9]/gi, '');
     return ctx.reply(`#️⃣ #${topic} #FreeFire #FreeFireNigeria #GamingNigeria #Booyah #Headshot #NBAJasper #MobileGaming #Esports`);
   }),

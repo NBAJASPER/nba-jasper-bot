@@ -182,7 +182,7 @@ export default [
   }),
   cmd('date', ['today', 'datetoday'], 'TOOLS', 'Today\'s date', async (ctx) =>
     ctx.reply(`📅 ${new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Lagos', dateStyle: 'full' }).format(new Date())} (Lagos)`)),
-  cmd('agecalc', ['age'], 'TOOLS', 'Age calculator', async (ctx) => {
+  cmd('agecalc', [], 'TOOLS', 'Age calculator', async (ctx) => {
     const born = new Date(ctx.args[0]);
     if (Number.isNaN(born.getTime())) return ctx.reply('Usage: .agecalc 2004-05-17');
     const now = new Date();
@@ -208,7 +208,7 @@ export default [
     if (!Number.isFinite(price) || !Number.isFinite(off)) return ctx.reply('Usage: .discount 10000 20  (price, % off)');
     return ctx.reply(`🏷️ Price ₦${price.toLocaleString()} with ${off}% off = *₦${(price * (1 - off / 100)).toLocaleString()}*\nYou save ₦${(price * off / 100).toLocaleString()}`);
   }),
-  cmd('loan', ['loancalc'], 'TOOLS', 'Loan repayment calculator', async (ctx) => {
+  cmd('loan', [], 'TOOLS', 'Loan repayment calculator', async (ctx) => {
     const principal = num(ctx); const rate = num(ctx, 1); const months = num(ctx, 2);
     if (!principal || !Number.isFinite(rate) || !months) return ctx.reply('Usage: .loan 100000 10 12  (amount, yearly % rate, months)');
     const r = rate / 100 / 12;

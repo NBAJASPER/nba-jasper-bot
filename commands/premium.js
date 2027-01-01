@@ -175,7 +175,7 @@ export default [
     saveSettings();
     return ctx.reply(`✅ Deleted auto-reply for *${keyword}*.`);
   }, premiumOnly),
-  cmd('schedule', ['remind', 'later'], 'Schedule a message in this chat (premium)', async (ctx) => {
+  cmd('schedule', ['later'], 'Schedule a message in this chat (premium)', async (ctx) => {
     const match = ctx.text.match(/^(\d+)\s*(m|min|h|hour|hours)\s+(.+)$/i);
     if (!match) return ctx.reply('Usage: .schedule 10m Training starts soon\n(.schedule 2h Your message)');
     const amount = parseInt(match[1], 10);
@@ -229,7 +229,7 @@ Day 5: Movement + gloo wall speed drills
 Day 6: Ranked squad, callouts and positioning
 Day 7: Review deaths, adjust sensitivity by 2-3 points only
 
-🎮 Want it tuned for your exact phone and style? Sensitivity Setup ₦5,000 at ${config.store.name}: WhatsApp ${config.store.whatsapp}`);
+🎮 Want it tuned for your exact phone and style? Sensitivity Setup from ₦2,000 at ${config.store.name}: WhatsApp ${config.store.whatsapp}`);
   }, premiumOnly),
   cmd('pricealert', ['alert'], 'Set a price alert (premium)', async (ctx) => {
     const item = (ctx.args[0] || '').toLowerCase();
