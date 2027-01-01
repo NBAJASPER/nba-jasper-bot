@@ -197,4 +197,20 @@ export default [
     ];
     return ctx.reply(pick(replies), { mentions: [target] });
   }),
+  cmd('toast', ['toastlady','approachlady','maturetext'], 'FUN', 'Mature respectful first text: .toast @person [1-6]', async (ctx) => {
+    const target = targetJids(ctx)[0];
+    const tag = target ? `@${numberOf(target)} ` : '';
+    const lines = [
+      `Hello ${tag}🤝❤️ I hope you're doing well. I came across your profile and thought you seemed like someone worth getting to know. 😊`,
+      `Hello ${tag}🎯🤍 I'm interested in getting to know you. No pressure, just genuine conversation and seeing where it goes. 🤍`,
+      `Hello ${tag}🌹✨ You have a lovely presence, but I'm more interested in the person behind the pictures. What kind of things make you happy? 😊`,
+      `Hello ${tag}🫶🏽💬 I hope I'm not disturbing you. Whenever you're free, I'd enjoy getting to know you better. 🤍`,
+      `Hello ${tag}🧠❤️ What's something you genuinely enjoy doing when you have time for yourself? I'd love to hear about it. 😊✨`,
+      `Hello ${tag}😌🔥 I believe good connections take time. Let's have a conversation and see if we naturally get along. 🤝❤️`,
+    ];
+    const n = Math.floor(Number(ctx.args.find((a) => /^[1-6]$/.test(a))));
+    if (n >= 1 && n <= 6) return ctx.reply(lines[n - 1], target ? { mentions: [target] } : {});
+    if (!target) return ctx.reply('🥂 *Mature Way To Text A Lady*\nUsage: .toast @person\nPick style: .toast @person 1-6\n\n1 Respect · 2 Clear intention · 3 Beyond beauty\n4 Comfort · 5 Connection question · 6 Confident, no forcing\n\nA mature man approaches without looking desperate. 🤝❤️');
+    return ctx.reply(lines[Math.floor(Math.random() * lines.length)], { mentions: [target] });
+  }),
 ];
