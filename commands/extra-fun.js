@@ -2,6 +2,7 @@ import { pick, numberOf, targetJids } from '../lib/utils.js';
 import { economyOf, saveSettings } from '../lib/settings.js';
 import { getGroupMetadata } from '../lib/groupmeta.js';
 import { captionText } from '../lib/v4daily.js';
+import { flirtLines, insultLines, roastLines, praiseLines, adviceLines, shayariLines, riddleLines } from '../lib/content-bank.js';
 
 const cmd = (name, aliases, category, desc, run, opts = {}) => ({ name, aliases, category, desc, run, ...opts });
 const rand = (min, max) => min + Math.floor(Math.random() * (max - min + 1));
@@ -12,16 +13,19 @@ const insults = [
   'You camp so much, even the grass knows your name. 🌿',
   'Your ping is not the problem, your decisions are. 📶',
   'You loot for 10 minutes and die in 10 seconds. 💀',
+  ...insultLines,
 ];
 const flirts = [
   'Are you a Booyah? Because my heart celebrates when I see you. 🏆',
   'You must be a rare skin, because I cannot stop looking. ✨',
   'Is it hot here, or is your gameplay on fire? 🔥',
+  ...flirtLines,
 ];
 const shayari = [
   'Teri muskurahat se roshan hai meri duniya, tu jo mile to har lamha khaas ban gaya. 🌹',
   'Mohabbat mein nahi hai farq jeene aur marne ka, usi ko dekh kar jeete hain jis kaafir pe dam nikle. 💌',
   'Chand sa chehra, sitara si aankhen, teri ek jhalak se dil beqabu ho gaya. 🌙',
+  ...shayariLines,
 ];
 const adviceList = [
   'Charge your phone before ranked, not during the final circle. 🔋',
@@ -29,22 +33,26 @@ const adviceList = [
   'Sleep well — reaction time beats energy drinks. 😴',
   'Save coins first, spend later. In game and in life. 💰',
   'Never share your account login with anyone. 🔐',
+  ...adviceLines,
 ];
 const roasts = [
   'Bro plays like the tutorial is still loading. 😂',
   'Your sensitivity is fine, it is the fingers that need an update. 🖐️',
   'Grandmaster in your dreams, Bronze in the lobby. 😭',
+  ...roastLines,
 ];
 const praises = [
   'Certified legend, no debate. 👑',
   'That clutch was pure cinema. 🎬',
   'Squad MVP energy, always. 🔥',
+  ...praiseLines,
 ];
 const riddles = [
   { q: 'I speak without a mouth and hear without ears. What am I?', a: 'An echo 🔊' },
   { q: 'The more of me you take, the more you leave behind. What am I?', a: 'Footsteps 👣' },
   { q: 'What has keys but cannot open a lock?', a: 'A piano 🎹' },
   { q: 'What runs but never walks, has a mouth but never talks?', a: 'A river 🌊' },
+  ...riddleLines,
 ];
 const dadJokes = [
   'I only know 25 letters of the alphabet. I do not know y. 😂',
