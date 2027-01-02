@@ -137,7 +137,7 @@ export default [
     const admins = adminsOf(m);
     return ctx.reply(`👑 *Admins, your attention please!*\n${admins.map((a) => taggedMention(a, m, groupSettings(ctx.jid).adminbadge, numberOf)).join(' ')}${ctx.text ? `\n\n${ctx.text}` : ''}`, { mentions: admins });
   }),
-  groupCmd('online', ['whoonline', 'onlinemembers', 'onlinecount'], 'List members online/typing now (or just ask: who dey online)', async (ctx) => {
+  groupCmd('online', ['whoonline', 'onlinemembers', 'onlinecount'], 'List members online or typing now', async (ctx) => {
     // Presence-based list from lib/onlinemembers.js via the handler;
     // rate-limited per group, returns null when rate-limited.
     if (ctx.onlineMembers) return ctx.onlineMembers();
