@@ -827,7 +827,7 @@ async function liveStats(force = false, { pool = true } = {}) {
     pool: true,
     versions: [
       { version: 'V3', label: 'Stable', build: COMMANDS_COUNT },
-      { version: 'V4', label: 'New', build: Math.max(554, ...reachable.map((w) => w.commands || 0)) },
+      { version: 'V4', label: 'New', build: Math.max(555, ...reachable.map((w) => w.commands || 0)) },
     ],
     serverList: [
       ...(LOCAL_PAIRING ? [{ index: -1, url: PUBLIC_URL || 'local', ok: true, ...local }] : []),
