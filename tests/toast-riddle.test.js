@@ -87,7 +87,7 @@ test('stop/boyfriend/minor close and opt out permanently', () => {
   }
 });
 
-test('dry twice closes, engaged resets dry count', () => {
+test('dry three times closes, engaged/playful resets dry count', () => {
   const s = freshSettings();
   start(s);
   reply(s, 'yes');
@@ -95,10 +95,14 @@ test('dry twice closes, engaged resets dry count', () => {
   assert.equal(out.closed, false);
   out = reply(s, 'I like jollof rice pass anything', T0 + 3000);
   assert.equal(out.closed, false);
-  out = reply(s, 'lol', T0 + 4000);
-  assert.equal(out.closed, false, 'first dry after engaged');
+  out = reply(s, '😂😂', T0 + 4000);
+  assert.equal(out.classification, 'playful', 'laughter is engagement');
   out = reply(s, 'k', T0 + 5000);
-  assert.equal(out.closed, true, 'second dry closes');
+  assert.equal(out.closed, false, 'first dry');
+  out = reply(s, 'kk', T0 + 6000);
+  assert.equal(out.closed, false, 'second dry');
+  out = reply(s, 'fine', T0 + 7000);
+  assert.equal(out.closed, true, 'third dry closes');
 });
 
 test('who/isbot answered without advancing, then consent still works', () => {
@@ -252,4 +256,15 @@ test('toast: duplicate/backlog yes never double-advances (Sarat case)', () => {
   // Confusion clarifies, does not count dry
   const clarify = handleToastReply({ settings: s, chatJid: CHAT, sender: GIRL, text: '??', messageId: 'A4', sentAt: T0 + 124000, now: T0 + 124000 });
   assert.match(clarify.text, /Sorry, let me say it simply/);
+});
+
+test('toast: owner force bypasses cooldown, never opt-out', () => {
+  const s = freshSettings();
+  start(s);
+  stopToast({ settings: s, chatJid: CHAT, sender: GIRL, now: T0 + 1000 });
+  const blocked = start(s, { now: T0 + 11 * 60 * 1000 });
+  assert.equal(blocked.ok, false);
+  assert.match(blocked.error, /hour/);
+  const forced = start(s, { now: T0 + 11 * 60 * 1000, force: true });
+  assert.equal(forced.ok, true);
 });
