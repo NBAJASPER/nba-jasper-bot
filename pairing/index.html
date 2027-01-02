@@ -121,9 +121,10 @@ html[data-theme=light] .server-card{background:#141423}
 .deploy-hero a:focus-visible,.version-card:focus-visible,.server-card button:focus-visible,.server-card input:focus-visible{outline:3px solid var(--gold)}
 @media(max-width:420px){.deploy-hero{padding:24px 18px 19px}.server-card{padding:17px}.server-meta b{font-size:17px}.toggle{gap:8px}.toggle button{padding:14px 8px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+.toast{position:fixed;top:calc(env(safe-area-inset-top,0px) + 14px);left:50%;transform:translate(-50%,-16px);z-index:99;background:#123524;color:#d9ffe6;border:1px solid #2f9e63;border-radius:999px;padding:12px 20px;font-weight:800;opacity:0;pointer-events:none;transition:.22s;box-shadow:0 12px 32px rgba(0,0,0,.45)}.toast.show{opacity:1;transform:translate(-50%,0)}@media(prefers-reduced-motion:reduce){.toast{transition:none}}
 </style>
 </head>
-<body>
+<body><div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 <div class="wrap">
 <header>
   <div class="brand"><img src="/assets/menu-banner.webp" alt=""> NBA JASPER BOT</div>
@@ -415,7 +416,8 @@ $('pairForm').addEventListener('submit',async e=>{
     if(d.token){btn.textContent='Waiting for WhatsApp link...';poll(d.token)}else resetPairBtn();
   }catch{pairStatus('Network error. Try again.','error');resetPairBtn()}
 });
-$('copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText($('codeText').textContent.trim());pairStatus('Code copied ✅','ok')}catch{pairStatus('Copy manually: '+$('codeText').textContent.trim())}};
+let toastTimer;function showToast(t){const el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2600)}
+$('copyBtn').onclick=async()=>{const btn=$('copyBtn'),orig=btn.textContent;try{await navigator.clipboard.writeText($('codeText').textContent.trim());btn.textContent='✓ Copied';showToast('✓ Code copied');pairStatus('Code copied. Enter it in WhatsApp now.','ok');setTimeout(()=>btn.textContent=orig,2200)}catch{showToast('Could not copy. Press and hold the code.');pairStatus('Copy manually: '+$('codeText').textContent.trim(),'error')}};
 
 // manage gate + dashboard
 function gateHtml(id){
