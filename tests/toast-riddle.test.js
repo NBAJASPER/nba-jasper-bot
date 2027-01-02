@@ -235,3 +235,21 @@ test('toast: owner stop gives short cooldown, not 24h lockout', () => {
   const again = start(s, { now: T0 + 11 * 60 * 1000 });
   assert.equal(again.ok, true, 'restart allowed after short cooldown');
 });
+
+test('toast: duplicate/backlog yes never double-advances (Sarat case)', () => {
+  const s = freshSettings();
+  start(s);
+  const first = handleToastReply({ settings: s, chatJid: CHAT, sender: GIRL, text: 'yes', messageId: 'A1', sentAt: T0 + 60000, now: T0 + 60000 });
+  assert.ok(first?.text);
+  // Same message redelivered after restart
+  assert.equal(handleToastReply({ settings: s, chatJid: CHAT, sender: GIRL, text: 'yes', messageId: 'A1', sentAt: T0 + 60000, now: T0 + 120000 }), null);
+  // Stale backlog message sent before bot's last line
+  assert.equal(handleToastReply({ settings: s, chatJid: CHAT, sender: GIRL, text: 'yes', messageId: 'A0', sentAt: T0 + 1000, now: T0 + 121000 }), null);
+  // Fresh repeated yes: re-ask current question once, no dry line, then quiet
+  const reask = handleToastReply({ settings: s, chatJid: CHAT, sender: GIRL, text: 'yes', messageId: 'A2', sentAt: T0 + 122000, now: T0 + 122000 });
+  assert.match(reask.text, /call you|name/i);
+  assert.equal(handleToastReply({ settings: s, chatJid: CHAT, sender: GIRL, text: 'yes', messageId: 'A3', sentAt: T0 + 123000, now: T0 + 123000 }), null);
+  // Confusion clarifies, does not count dry
+  const clarify = handleToastReply({ settings: s, chatJid: CHAT, sender: GIRL, text: '??', messageId: 'A4', sentAt: T0 + 124000, now: T0 + 124000 });
+  assert.match(clarify.text, /Sorry, let me say it simply/);
+});
