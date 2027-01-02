@@ -196,3 +196,42 @@ test('riddle command: group answer DMd to owner only, not in group reply', async
   await registry.get('reveal').run(ctx);
   assert.ok(replies.at(-1).includes(answer));
 });
+
+test('toast: LID mention, reply arrives as PN+LID aliases (Sarat case)', () => {
+  const s = freshSettings();
+  const LID = '987654321098765@lid';
+  const res = start(s, { target: LID, targetTag: '@987654321098765' });
+  assert.equal(res.ok, true);
+  // Her reply: sender resolved to phone JID, raw participant is the LID.
+  const out = handleToastReply({
+    settings: s, chatJid: CHAT, sender: GIRL,
+    senderAliases: [GIRL, LID], text: 'yes', now: T0 + 60000,
+  });
+  assert.ok(out?.text, 'bot must answer her yes');
+  assert.equal(out.classification, 'engaged');
+  // A third person quoting the opener must not advance it.
+  const other = handleToastReply({
+    settings: s, chatJid: CHAT, sender: '2348033333333@s.whatsapp.net',
+    senderAliases: ['2348033333333@s.whatsapp.net'], text: 'yes', now: T0 + 70000,
+  });
+  assert.equal(other, null);
+});
+
+test('toast: PN mention, reply LID-only with PN alias learned', () => {
+  const s = freshSettings();
+  const LID = '111222333444555@lid';
+  start(s, { targetAliases: [GIRL, LID] });
+  const out = handleToastReply({
+    settings: s, chatJid: CHAT, sender: LID,
+    senderAliases: [LID, GIRL], text: 'yes', now: T0 + 60000,
+  });
+  assert.ok(out?.text);
+});
+
+test('toast: owner stop gives short cooldown, not 24h lockout', () => {
+  const s = freshSettings();
+  start(s);
+  assert.equal(stopToast({ settings: s, chatJid: CHAT, sender: GUY, isOwner: true, now: T0 + 1000 }), 1);
+  const again = start(s, { now: T0 + 11 * 60 * 1000 });
+  assert.equal(again.ok, true, 'restart allowed after short cooldown');
+});
