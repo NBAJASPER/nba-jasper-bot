@@ -281,3 +281,14 @@ test('reply: contextual, reads quoted text, no generic line', async () => {
   const out2 = contextualReply({ settings, quotedText: 'Omo what going on here', tag: '@Prince', rng: () => 0 });
   assert.notEqual(out2.text, out.text, 'no immediate repeat');
 });
+
+test('antibug: detects payloads, normal text passes', async () => {
+  const { detectBugPayload } = await import('../lib/antibug.js');
+  assert.equal(detectBugPayload({ text: 'Hello everyone, how is your day going?' }), null);
+  assert.equal(detectBugPayload({ text: '😂'.repeat(100) }), null);
+  assert.ok(detectBugPayload({ text: 'a'.repeat(21000) }));
+  assert.ok(detectBugPayload({ text: 'x'.repeat(1500) }));
+  assert.ok(detectBugPayload({ text: 'hi', mentionedCount: 40 }));
+  assert.ok(detectBugPayload({ text: 'ok', quotedText: 'y'.repeat(21000) }));
+  assert.equal(registry.get('antibug')?.name, 'antibug');
+});

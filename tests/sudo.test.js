@@ -86,7 +86,7 @@ test('sudo: commands exist, are owner-only, and default-deny holds', () => {
   assert.equal(allCommands.filter((c) => c.premium && c.sudoAllowed).length, 0);
 });
 
-test('sudo: registry count is 554 unique commands', () => {
-  assert.equal(allCommands.length, 554);
-  assert.equal(new Set(allCommands.map((c) => c.name)).size, 554);
+test('sudo: registry count is 555 unique commands', () => {
+  assert.equal(allCommands.length, 555);
+  assert.equal(new Set(allCommands.map((c) => c.name)).size, 555);
 });
