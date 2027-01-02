@@ -62,9 +62,9 @@ test('pool fetch: cache, timeout/failure fallback signal, no self-fetch', async 
   assert.equal(mergePoolStats({ ok: false }, local, ''), null);
 });
 
-test('pairing page: V3 Build 403 and V4 Build 550 cards both present', () => {
+test('pairing page: V3 Build 403 and V4 Build 554 cards both present', () => {
   const html = fs.readFileSync(new URL('../pairing/index.html', import.meta.url), 'utf8');
   assert.match(html, /V3 <span>Stable<\/span>[\s\S]*?Build 403/);
-  assert.match(html, /V4 <span>New<\/span>[\s\S]*?Build 550/);
+  assert.match(html, /V4 <span>New<\/span>[\s\S]*?Build 554/);
   assert.ok(!html.includes('Build 540'));
 });
