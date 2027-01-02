@@ -243,9 +243,10 @@ export default [
       if (map && target.endsWith('@lid') && map.getPNForLID) targetAliases.push(await map.getPNForLID(target));
       if (map && target.endsWith('@s.whatsapp.net') && map.getLIDForPN) targetAliases.push(await map.getLIDForPN(target));
     } catch { /* one alias still matches her reply's authenticated IDs */ }
+    const force = (ctx.isOwner || ctx.isSudo) && ctx.args.some((a) => a.toLowerCase() === 'force');
     const res = startToast({
       settings: ctx.settings, chatJid: ctx.jid, target, targetAliases, starter: ctx.sender,
-      starterName, targetTag: `@${numberOf(target)}`,
+      starterName, targetTag: `@${numberOf(target)}`, force,
     });
     if (!res.ok) return ctx.reply(`🥂 ${res.error}`);
     saveSettings();
