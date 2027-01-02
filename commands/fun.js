@@ -250,7 +250,9 @@ export default [
     if (!res.ok) return ctx.reply(`🥂 ${res.error}`);
     saveSettings();
     const send = ctx.replyDelayed || ctx.reply;
-    return send(res.text, { mentions: res.mentions });
+    const sent = await send(res.text, { mentions: res.mentions });
+    if (sent?.key?.id) { res.session.openerId = sent.key.id; res.session.lastBotAt = Date.now(); saveSettings(); }
+    return sent;
   }),
   cmd('toaststop', [], 'FUN', 'Stop a running toast in this chat', async (ctx) => {
     const target = targetJids(ctx)[0] || null;
