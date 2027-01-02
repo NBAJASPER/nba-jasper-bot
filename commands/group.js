@@ -1,4 +1,4 @@
-import { groupSettings, saveSettings } from '../lib/settings.js';
+import { groupSettings, saveSettings, loadSettings } from '../lib/settings.js';
 import { numberOf, targetJids } from '../lib/utils.js';
 import { config } from '../config.js';
 import { getGroupMetadata } from '../lib/groupmeta.js';
@@ -279,15 +279,27 @@ Member tags are self-only: this sets the tag for the bot's own paired account on
     return ctx.reply(`👋 Welcome is now *${g.welcome ? 'ON' : 'OFF'}*.`);
   }),
 
-  cmd('antibug', ['antibugs'], 'Anti-bug crash/lag payload protection on/off (admin)', async (ctx) => {
+  cmd('antibug', ['antibugs'], 'Anti-bug protection: group .antibug on/off · personal DM .antibug dm on/off/block', async (ctx) => {
+    const args = ctx.args.map((a) => String(a).toLowerCase());
+    if (args[0] === 'dm' || !ctx.isGroup) {
+      if (!ctx.isOwner) return ctx.reply('🛡️ Only the bot owner can change personal anti-bug.');
+      const settings = loadSettings();
+      const mode = args[0] === 'dm' ? args[1] : args[0];
+      if (mode === 'on') settings.antibugDm = 'on';
+      else if (mode === 'block') settings.antibugDm = 'block';
+      else if (mode === 'off') settings.antibugDm = 'off';
+      else return ctx.reply(`🛡️ Personal anti-bug is *${(settings.antibugDm || 'off').toUpperCase()}*.\n.antibug dm on — ignore bug payloads in your DM and warn sender\n.antibug dm block — same, plus auto-block sender\n.antibug dm off — turn off`);
+      saveSettings();
+      return ctx.reply(`🛡️ Personal anti-bug is now *${settings.antibugDm.toUpperCase()}*.${settings.antibugDm === 'block' ? ' Bug senders in your DM will be blocked.' : settings.antibugDm === 'on' ? ' Bug payloads in your DM will be ignored and sender warned.' : ''}`);
+    }
     if (!(await requireAdmin(ctx))) return;
     const g = groupSettings(ctx.jid);
-    const v = (ctx.args[0] || '').toLowerCase();
+    const v = args[0] || '';
     if (v === 'on') g.antibug = true; else if (v === 'off') g.antibug = false;
-    else return ctx.reply(`🛡️ Antibug is *${g.antibug ? 'ON' : 'OFF'}*. Use .antibug on/off\nWhen ON, crash/lag payloads, huge repeated text and mass-mention floods from non-admins are deleted. Bot must be group admin.`);
+    else return ctx.reply(`🛡️ Antibug is *${g.antibug ? 'ON' : 'OFF'}* in this group. Use .antibug on/off\nPersonal DM protection: .antibug dm on`);
     saveSettings();
-    return ctx.reply(`🛡️ Antibug is now *${g.antibug ? 'ON' : 'OFF'}*.${g.antibug ? ' Crash/lag payloads from non-admins will be deleted.' : ''}`);
-  }),
+    return ctx.reply(`🛡️ Antibug is now *${g.antibug ? 'ON' : 'OFF'}* in this group.${g.antibug ? ' Crash/lag payloads from non-admins will be deleted.' : ''}`);
+  }, { groupOnly: false }),
   cmd('antispam', [], 'Anti-spam flood protection on/off (admin)', async (ctx) => {
     if (!(await requireAdmin(ctx))) return;
     const g = groupSettings(ctx.jid);
