@@ -101,14 +101,44 @@ export default [
     const eco = ctx.settings.economy[ctx.sender] ||= { balance: 0, lastDaily: 0 };
     return ctx.reply(`💰 Balance: *${eco.balance} coins*\nClaim daily: .daily`);
   }),
-  cmd('daily', [], 'ECONOMY', 'Claim daily coins', async (ctx) => {
+  cmd('daily', [], 'ECONOMY', 'Daily coins: .daily safe / risky / quiz', async (ctx) => {
     const eco = ctx.settings.economy[ctx.sender] ||= { balance: 0, lastDaily: 0 };
+    eco.balance ||= 0;
     const now = Date.now();
-    if (now - eco.lastDaily < 86400000) return ctx.reply('⏳ You have already claimed today. Come back tomorrow.');
+    const choice = (ctx.args[0] || '').toLowerCase();
+    // Answering yesterday's/today's quiz choice.
+    if (eco.dailyQuiz && now - eco.dailyQuiz.at < 3600000 && choice && !['safe', 'risky', 'quiz'].includes(choice)) {
+      const correct = ctx.text.toLowerCase().includes(eco.dailyQuiz.a);
+      const prize = correct ? 180 : 50;
+      delete eco.dailyQuiz;
+      eco.balance += prize;
+      saveSettings();
+      return ctx.reply(correct
+        ? `✅ Correct! Daily quiz paid *180 coins*. Balance: *${eco.balance} coins*`
+        : `❌ Not correct. Daily still paid *50 coins*. Balance: *${eco.balance} coins*`);
+    }
+    if (now - (eco.lastDaily || 0) < 86400000) return ctx.reply('⏳ You have already claimed today. Come back tomorrow.');
+    if (!['safe', 'risky', 'quiz'].includes(choice)) {
+      return ctx.reply('🎁 *Daily coins — choose one:*\n• .daily safe — sure *100 coins*\n• .daily risky — *0 to 250 coins*, luck decides\n• .daily quiz — answer one question: *180 coins* correct, *50* wrong');
+    }
     eco.lastDaily = now;
-    eco.balance += 100;
+    if (choice === 'safe') {
+      eco.balance += 100;
+      saveSettings();
+      return ctx.reply(`🎁 Safe daily: *+100 coins*. Balance: *${eco.balance} coins*`);
+    }
+    if (choice === 'risky') {
+      const prize = Math.random() < 0.35 ? 0 : 50 + Math.floor(Math.random() * 201);
+      eco.balance += prize;
+      saveSettings();
+      return ctx.reply(prize
+        ? `🎲 Risky daily paid *${prize} coins*. Balance: *${eco.balance} coins*`
+        : `🎲 Risky daily paid *0 coins* today. Balance: *${eco.balance} coins*`);
+    }
+    const item = pick(quiz);
+    eco.dailyQuiz = { a: String(item.a).toLowerCase(), at: now };
     saveSettings();
-    return ctx.reply(`🎁 +100 coins! Balance now: *${eco.balance} coins*`);
+    return ctx.reply(`🧠 *Daily quiz:* ${item.q}\nAnswer within 1 hour: .daily <your answer>\nCorrect *180 coins* · wrong *50 coins*`);
   }),
 
   cmd('hangman', [], 'GAMES', 'Hangman word game', async (ctx) => {

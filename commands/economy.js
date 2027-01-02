@@ -48,7 +48,7 @@ export default [
     saveSettings();
     return ctx.reply(`💼 ${pick(jobs)} and earned *${pay} coins*!\nBalance: *${eco.balance} coins*`);
   }),
-  cmd('transfer', ['sendcoins', 'give'], 'Send coins to a user', async (ctx) => {
+  cmd('transfer', ['sendcoins'], 'Send coins to a user', async (ctx) => {
     const [target] = targetJids(ctx);
     const amount = parseInt(ctx.args.find((a) => /^\d+$/.test(a)) || '', 10);
     if (!target || !amount || amount <= 0) return ctx.reply('Usage: .transfer @user 100');

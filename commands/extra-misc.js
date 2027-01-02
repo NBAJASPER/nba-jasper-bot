@@ -4,6 +4,7 @@ import { loadSettings, saveSettings, groupSettings, economyOf } from '../lib/set
 import { presenceToggle } from '../lib/presence.js';
 import { getGroupMetadata } from '../lib/groupmeta.js';
 import { taggedMention } from '../lib/adminbadge.js';
+import { createBeg, settleBeg, declineBeg, begState, BEG_MIN, BEG_MAX } from '../lib/beg.js';
 
 const cmd = (name, aliases, category, desc, run, opts = {}) => ({ name, aliases, category, desc, run, ...opts });
 const groupCmd = (name, aliases, desc, run, opts = {}) => cmd(name, aliases, 'GROUP', desc, run, { groupOnly: true, ...opts });
@@ -168,21 +169,72 @@ export default [
   }),
 
   // ---------- ECONOMY extra ----------
-  cmd('weekly', [], 'ECONOMY', 'Claim weekly coins', async (ctx) => {
-    const wait = cooldown(ctx, 'lastWeekly', 7 * 86400000, 'Weekly reward');
+  cmd('weekly', [], 'ECONOMY', 'Weekly prediction: .weekly 1-6', async (ctx) => {
+    const guess = parseInt(ctx.args[0], 10);
+    if (!(guess >= 1 && guess <= 6)) return ctx.reply('🔮 *Weekly prediction*\nPick a number 1-6: .weekly 4\nExact hit pays *900 coins*, a miss still pays *150 coins*. Once every 7 days.');
+    const wait = cooldown(ctx, 'lastWeekly', 7 * 86400000, 'Weekly prediction');
     if (wait) return ctx.reply(wait);
-    return ctx.reply(`🎁 Weekly reward: *700 coins*! Balance: *${earn(ctx, 700)}*`);
+    const rolled = rand(1, 6);
+    const prize = guess === rolled ? 900 : 150;
+    return ctx.reply(`🔮 You predicted *${guess}*, the wheel stopped at *${rolled}*.\n${guess === rolled ? '🎉 Exact hit!' : 'No exact hit.'} Paid *${prize} coins*. Balance: *${earn(ctx, prize)}*`);
   }),
-  cmd('monthly', [], 'ECONOMY', 'Claim monthly coins', async (ctx) => {
-    const wait = cooldown(ctx, 'lastMonthly', 30 * 86400000, 'Monthly reward');
-    if (wait) return ctx.reply(wait);
-    return ctx.reply(`🎁 Monthly reward: *3000 coins*! Balance: *${earn(ctx, 3000)}*`);
+  cmd('beg', [], 'ECONOMY', 'Ask a person for coins: .beg @user 100 [reason]', async (ctx) => {
+    const [target] = targetJids(ctx);
+    const amount = parseInt(ctx.args.find((a) => /^\d+$/.test(a)) || '', 10);
+    if (!ctx.isGroup || !target || target === ctx.sender || !amount) {
+      return ctx.reply(`🥺 *Beg a real person, not a stranger*\nIn a group: .beg @user 100 [reason]\nAmount ${BEG_MIN}-${BEG_MAX} coins. They choose: .give, .give 50, or .decline. Request expires in 30 minutes.\nNo coins are created — only their coins can move.`);
+    }
+    const reason = ctx.text.replace(/@\S+/g, '').replace(new RegExp(`\\b${amount}\\b`), '').trim().slice(0, 80);
+    const res = createBeg(ctx.settings, { chat: ctx.jid, requester: ctx.sender, target, amount, reason });
+    if (!res.ok) {
+      const msgs = {
+        amount: `🥺 Amount must be ${BEG_MIN}-${BEG_MAX} coins.`,
+        optout: '🥺 That person has beg requests turned off.',
+        blocked: '🥺 That person is not accepting beg requests from you.',
+        pending: '🥺 You already have one pending beg request. Wait for it to be answered or expire (30 minutes).',
+        daily: '🥺 Beg limit reached: 3 requests per day.',
+        'same-target': '🥺 You already asked that person in the last 24 hours. Ask someone else.',
+      };
+      return ctx.reply(msgs[res.error] || '🥺 Usage: .beg @user 100 [reason]');
+    }
+    saveSettings();
+    return ctx.reply(`🥺 @${numberOf(target)}, @${numberOf(ctx.sender)} is asking you for *${amount} coins*${reason ? `\nReason: ${reason}` : ''}\n\nYour choice only:\n• .give — give all ${amount}\n• .give 50 — give part\n• .decline — close it quietly\nExpires in 30 minutes.`, { mentions: [target, ctx.sender] });
   }),
-  cmd('beg', [], 'ECONOMY', 'Beg for coins', async (ctx) => {
-    const wait = cooldown(ctx, 'lastBeg', 30 * 60000, 'Begging');
-    if (wait) return ctx.reply(wait);
-    const amount = rand(5, 80);
-    return ctx.reply(`🥺 A kind stranger gave you *${amount} coins*. Balance: *${earn(ctx, amount)}*`);
+  cmd('give', [], 'ECONOMY', 'Give coins to someone who begged you: .give [amount]', async (ctx) => {
+    const amount = ctx.args[0] == null ? null : parseInt(ctx.args[0], 10);
+    if (amount != null && (!Number.isInteger(amount) || amount <= 0)) return ctx.reply('Usage: .give  (all)  or  .give 50  (part)');
+    const res = settleBeg(ctx.settings, economyOf, ctx.jid, ctx.sender, amount);
+    if (!res.ok) {
+      if (res.error === 'none') return ctx.reply('🤲 No pending beg request for you in this chat.');
+      if (res.error === 'amount') return ctx.reply(`🤲 Give between 1 and *${res.request.amount} coins*.`);
+      return ctx.reply(`🤲 You only have *${res.balance} coins*. Give a smaller part: .give ${Math.max(1, res.balance)}`);
+    }
+    saveSettings();
+    return ctx.reply(`🤲 @${numberOf(ctx.sender)} gave *${res.amount} coins* to @${numberOf(res.request.requester)}.\nGiver balance: *${res.fromBalance}* · Receiver balance: *${res.toBalance}*`, { mentions: [ctx.sender, res.request.requester] });
+  }),
+  cmd('decline', [], 'ECONOMY', 'Quietly decline a beg request', async (ctx) => {
+    const req = declineBeg(ctx.settings, ctx.jid, ctx.sender);
+    if (!req) return ctx.reply('🤲 No pending beg request for you in this chat.');
+    saveSettings();
+    return ctx.reply('🤲 Okay, request closed.');
+  }),
+  cmd('begoff', [], 'ECONOMY', 'Stop receiving beg requests', async (ctx) => {
+    begState(ctx.settings).optout[ctx.sender] = true;
+    saveSettings();
+    return ctx.reply('🔕 Beg requests OFF for you. Turn back on: .begon');
+  }),
+  cmd('begon', [], 'ECONOMY', 'Receive beg requests again', async (ctx) => {
+    delete begState(ctx.settings).optout[ctx.sender];
+    saveSettings();
+    return ctx.reply('🔔 Beg requests ON for you. Turn off anytime: .begoff');
+  }),
+  cmd('begblock', [], 'ECONOMY', 'Block a person from begging you: .block @user', async (ctx) => {
+    const [target] = targetJids(ctx);
+    if (!target || target === ctx.sender) return ctx.reply('🚫 Usage: .begblock @user — that person can no longer beg you.');
+    const s = begState(ctx.settings);
+    (s.blocked[ctx.sender] ||= {})[target] = true;
+    saveSettings();
+    return ctx.reply(`🚫 @${numberOf(target)} can no longer send you beg requests.`, { mentions: [target] });
   }),
   cmd('deposit', ['dep'], 'ECONOMY', 'Deposit coins to bank', async (ctx) => {
     const eco = economyOf(ctx.sender);
@@ -208,55 +260,81 @@ export default [
     const eco = economyOf(ctx.sender);
     return ctx.reply(`💎 *Net Worth* @${numberOf(ctx.sender)}\n👛 Wallet: *${eco.balance} coins*\n🏦 Bank: *${eco.bank || 0} coins*\n🎒 Items: *${eco.inventory.length}*\nTotal coins: *${eco.balance + (eco.bank || 0)}*`, { mentions: [ctx.sender] });
   }),
-  cmd('rob', [], 'ECONOMY', 'Rob coins from a user (fun)', async (ctx) => {
+  cmd('duel', [], 'ECONOMY', 'Opt-in coin duel: .duel @user 100', async (ctx) => {
     const [target] = targetJids(ctx);
-    if (!target || target === ctx.sender) return ctx.reply('🦹 Usage: .rob @user');
-    const wait = cooldown(ctx, 'lastRob', 3600000, 'Robbing');
-    if (wait) return ctx.reply(wait);
-    const victim = economyOf(target);
-    if (victim.balance < 50) return ctx.reply(`🦹 @${numberOf(target)} is too broke to rob.`, { mentions: [target] });
-    if (Math.random() < 0.45) {
-      const stolen = Math.min(victim.balance, rand(30, 250));
-      victim.balance -= stolen;
-      saveSettings();
-      return ctx.reply(`🦹 You robbed *${stolen} coins* from @${numberOf(target)}! Balance: *${earn(ctx, stolen)}*`, { mentions: [target] });
+    const amount = parseInt(ctx.args.find((a) => /^\d+$/.test(a)) || '', 10);
+    if (!ctx.isGroup || !target || target === ctx.sender || !(amount >= 10 && amount <= 1000)) {
+      return ctx.reply('⚔️ *Opt-in duel* (nobody loses coins without agreeing)\nIn a group: .duel @user 100  (10-1000 coins)\nThey accept with .acceptduel or refuse with .declineduel. Winner takes the stake from the loser.');
     }
-    const fine = Math.min(economyOf(ctx.sender).balance, rand(30, 150));
-    economyOf(ctx.sender).balance -= fine;
+    if (economyOf(ctx.sender).balance < amount) return ctx.reply(`⚔️ You only have *${economyOf(ctx.sender).balance} coins*.`);
+    ctx.settings.duelState ||= {};
+    const now = Date.now();
+    for (const [k, d] of Object.entries(ctx.settings.duelState)) if (d.expires <= now) delete ctx.settings.duelState[k];
+    if (ctx.settings.duelState[ctx.sender]) return ctx.reply('⚔️ You already have a pending duel challenge (expires in 10 minutes).');
+    ctx.settings.duelState[ctx.sender] = { chat: ctx.jid, challenger: ctx.sender, target, amount, expires: now + 600000 };
     saveSettings();
-    return ctx.reply(`🚨 Caught! You paid a *${fine} coin* fine. Balance: *${economyOf(ctx.sender).balance}*`);
+    return ctx.reply(`⚔️ @${numberOf(target)}, @${numberOf(ctx.sender)} challenges you to a *${amount} coin* duel.\n• .acceptduel — fight, winner takes ${amount} from the loser\n• .declineduel — refuse, lose nothing\nExpires in 10 minutes.`, { mentions: [target, ctx.sender] });
   }),
-  cmd('gamble', ['bet'], 'ECONOMY', 'Gamble coins on a dice roll', async (ctx) => {
+  cmd('acceptduel', [], 'ECONOMY', 'Accept a duel challenge', async (ctx) => {
+    ctx.settings.duelState ||= {};
+    const now = Date.now();
+    const entry = Object.entries(ctx.settings.duelState).find(([, d]) => d.chat === ctx.jid && d.target === ctx.sender && d.expires > now);
+    if (!entry) return ctx.reply('⚔️ No duel challenge waiting for you in this chat.');
+    const [key, d] = entry;
+    const a = economyOf(d.challenger);
+    const b = economyOf(ctx.sender);
+    if (a.balance < d.amount || b.balance < d.amount) {
+      delete ctx.settings.duelState[key];
+      saveSettings();
+      return ctx.reply('⚔️ Duel cancelled — one side no longer has enough coins. Nobody lost anything.');
+    }
+    const winner = Math.random() < 0.5 ? d.challenger : ctx.sender;
+    const loser = winner === d.challenger ? ctx.sender : d.challenger;
+    economyOf(loser).balance -= d.amount;
+    economyOf(winner).balance += d.amount;
+    delete ctx.settings.duelState[key];
+    saveSettings();
+    return ctx.reply(`⚔️ Duel done! @${numberOf(winner)} wins *${d.amount} coins* from @${numberOf(loser)}.\n@${numberOf(d.challenger)}: *${a.balance}* · @${numberOf(ctx.sender)}: *${b.balance}*`, { mentions: [winner, loser] });
+  }),
+  cmd('declineduel', [], 'ECONOMY', 'Refuse a duel challenge', async (ctx) => {
+    ctx.settings.duelState ||= {};
+    const entry = Object.entries(ctx.settings.duelState).find(([, d]) => d.chat === ctx.jid && d.target === ctx.sender);
+    if (!entry) return ctx.reply('⚔️ No duel challenge waiting for you in this chat.');
+    delete ctx.settings.duelState[entry[0]];
+    saveSettings();
+    return ctx.reply('⚔️ Duel refused. Nobody lost anything.');
+  }),
+  cmd('gamble', ['bet'], 'ECONOMY', 'Gamble coins: .gamble 100 (capped, house edge)', async (ctx) => {
     const bet = parseInt(ctx.args[0], 10);
     const eco = economyOf(ctx.sender);
-    if (!bet || bet <= 0) return ctx.reply('🎲 Usage: .gamble 100 — roll 4-6 to win double.');
-    if (eco.balance < bet) return ctx.reply(`💰 You only have *${eco.balance} coins*.`);
+    const cap = Math.min(500, Math.floor(eco.balance * 0.25));
+    if (!bet || bet < 10) return ctx.reply(`🎲 Usage: .gamble 100\nBet 10-500 coins, max 25% of your balance (your cap now: *${Math.max(0, cap)}*).\nRoll 4-6 (50% chance) to win *90% of your bet* as profit; roll 1-3 and you lose the bet. The house keeps an edge — gamble small.`);
+    if (bet > cap) return ctx.reply(`🎲 Bet too big. Your cap is *${cap} coins* (max 500 and max 25% of balance). Balance: *${eco.balance}*`);
     const roll = rand(1, 6);
     const win = roll >= 4;
-    eco.balance += win ? bet : -bet;
+    const profit = Math.floor(bet * 0.9);
+    eco.balance += win ? profit : -bet;
     saveSettings();
-    return ctx.reply(`🎲 You rolled *${roll}*. ${win ? `🎉 You won *${bet} coins*!` : `💸 You lost *${bet} coins*.`} Balance: *${eco.balance}*`);
+    return ctx.reply(`🎲 You rolled *${roll}*. ${win ? `🎉 Profit *${profit} coins*!` : `💸 Lost *${bet} coins*.`} Balance: *${eco.balance}*`);
   }),
-  cmd('mine', ['mining'], 'ECONOMY', 'Mine for coins', async (ctx) => {
-    const wait = cooldown(ctx, 'lastMine', 3600000, 'Mining');
-    if (wait) return ctx.reply(wait);
-    const ore = pick(['⛏️ iron', '🥈 silver', '🥇 gold', '💎 diamond']);
-    const amount = rand(40, 300);
-    return ctx.reply(`${ore} mined! Sold for *${amount} coins*. Balance: *${earn(ctx, amount)}*`);
-  }),
-  cmd('fish', ['fishing'], 'ECONOMY', 'Go fishing for coins', async (ctx) => {
+  cmd('fish', ['fishing'], 'ECONOMY', 'Fishing: .fish safe / risky (bait costs coins)', async (ctx) => {
+    const mode = (ctx.args[0] || '').toLowerCase();
+    if (!['safe', 'risky'].includes(mode)) return ctx.reply('🎣 *Fishing — choose:*\n• .fish safe — bait *10 coins*, catch sells for 30-80\n• .fish risky — bait *50 coins*, 45% chance of a 100-300 catch, otherwise the bait is gone\nEvery 30 minutes.');
+    const eco = economyOf(ctx.sender);
+    const bait = mode === 'safe' ? 10 : 50;
+    if (eco.balance < bait) return ctx.reply(`🎣 Bait costs *${bait} coins*, you have *${eco.balance}*. Claim .daily safe first.`);
     const wait = cooldown(ctx, 'lastFish', 1800000, 'Fishing');
     if (wait) return ctx.reply(wait);
-    const fish = pick(['🐟 tilapia', '🐠 golden fish', '🦈 baby shark', '🐡 pufferfish', '🦀 crab']);
-    const amount = rand(30, 220);
-    return ctx.reply(`🎣 You caught ${fish}! Sold for *${amount} coins*. Balance: *${earn(ctx, amount)}*`);
-  }),
-  cmd('hunt', ['hunting'], 'ECONOMY', 'Hunt for coins', async (ctx) => {
-    const wait = cooldown(ctx, 'lastHunt', 3600000, 'Hunting');
-    if (wait) return ctx.reply(wait);
-    const prey = pick(['🐰 rabbit', '🦌 deer', '🐗 boar', '🦆 duck']);
-    const amount = rand(40, 260);
-    return ctx.reply(`🏹 You hunted ${prey}! Sold for *${amount} coins*. Balance: *${earn(ctx, amount)}*`);
+    eco.balance -= bait;
+    if (mode === 'risky' && Math.random() >= 0.45) {
+      saveSettings();
+      return ctx.reply(`🎣 The big one escaped and took your bait. Lost *${bait} coins*. Balance: *${eco.balance}*`);
+    }
+    const fish = pick(mode === 'safe' ? ['🐟 tilapia', '🦀 crab', '🐠 small fish'] : ['🐠 golden fish', '🦈 baby shark', '🐡 pufferfish']);
+    const amount = mode === 'safe' ? rand(30, 80) : rand(100, 300);
+    eco.balance += amount;
+    saveSettings();
+    return ctx.reply(`🎣 You caught ${fish}! Sold for *${amount} coins* (bait was ${bait}). Balance: *${eco.balance}*`);
   }),
   cmd('cooldowns', ['cd'], 'ECONOMY', 'Your reward cooldowns', async (ctx) => {
     const eco = economyOf(ctx.sender);
@@ -264,7 +342,7 @@ export default [
       const msLeft = ms - (Date.now() - (eco[key] || 0));
       return msLeft <= 0 ? '✅ ready' : `⏳ ${Math.ceil(msLeft / 60000)} min`;
     };
-    return ctx.reply(`⏰ *Cooldowns*\nDaily: ${left('lastDaily', 86400000)}\nWeekly: ${left('lastWeekly', 7 * 86400000)}\nMonthly: ${left('lastMonthly', 30 * 86400000)}\nWork: ${left('lastWork', 3600000)}\nBeg: ${left('lastBeg', 1800000)}\nMine: ${left('lastMine', 3600000)}\nFish: ${left('lastFish', 1800000)}\nHunt: ${left('lastHunt', 3600000)}\nRob: ${left('lastRob', 3600000)}`);
+    return ctx.reply(`⏰ *Cooldowns*\nDaily: ${left('lastDaily', 86400000)}\nWeekly prediction: ${left('lastWeekly', 7 * 86400000)}\nWork: ${left('lastWork', 3600000)}\nFish: ${left('lastFish', 1800000)}`);
   }),
 
   // ---------- AI extra ----------
@@ -439,7 +517,7 @@ export default [
   }),
   ownerCmd('block', [], 'Block a user on WhatsApp', async (ctx) => {
     const [target] = targetJids(ctx);
-    if (!target) return ctx.reply('Usage: .block @user');
+    if (!target) return ctx.reply('Usage: .begblock @user');
     try {
       await ctx.sock.updateBlockStatus(target, 'block');
       return ctx.reply(`🚫 @${numberOf(target)} blocked.`, { mentions: [target] });
