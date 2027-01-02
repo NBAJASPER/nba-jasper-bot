@@ -17,6 +17,7 @@ import {
   installProcessGuards, capMap,
 } from '../lib/reconnect.js';
 import { LOGGED_OUT, isLoggedOutDisconnect, clearAuthDir, notifyLogoutWebhook } from '../lib/logout.js';
+import { fetchPoolStats, DEFAULT_COORDINATOR_URL } from '../lib/poolstats.js';
 
 const msgRetryCounterCache = (() => { const m = new Map(); return { get: (k) => m.get(k), set: (k, v) => { if (m.size > 500) m.clear(); m.set(k, v); return true; }, del: (k) => m.delete(k), has: (k) => m.has(k), flushAll: () => m.clear() }; })(); const __dirname = path.dirname(fileURLToPath(import.meta.url));
 process.on('uncaughtException', (e) => { (globalThis.__htrace ||= []).push('crash:uncaught:' + (e?.name || 'Error')); console.error('uncaught', e?.message); }); process.on('unhandledRejection', (e) => { (globalThis.__htrace ||= []).push('crash:rejection:' + (e?.name || 'Error')); console.error('rejection', e?.message || String(e)); }); const app = express();
@@ -103,7 +104,7 @@ let shuttingDown = false;
 const GITHUB_CLIENT_ID = process.env.GITHUB_CLIENT_ID || '';
 const GITHUB_CLIENT_SECRET = process.env.GITHUB_CLIENT_SECRET || '';
 const SESSION_SECRET = process.env.SESSION_SECRET || '';
-const PUBLIC_URL = (process.env.PUBLIC_URL || '').replace(/\/+$/, '');
+const PUBLIC_URL = (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || '').replace(/\/+$/, '');
 // Direct number pairing is ON by default. Set REQUIRE_GITHUB_PAIRING=1
 // (or legacy ALLOW_GUEST_PAIRING=0) to force GitHub sign-in before pairing.
 const ALLOW_GUEST_PAIRING = process.env.REQUIRE_GITHUB_PAIRING !== '1'
@@ -798,9 +799,21 @@ async function clusterWorkers(force = false) {
   clusterCache = { at: Date.now(), workers, stats: null };
   return workers;
 }
-async function liveStats(force = false) {
+async function liveStats(force = false, { pool = true } = {}) {
   const local = localStats();
-  if (!IS_COORDINATOR) return { ...local, serverList: [{ index: -1, url: PUBLIC_URL || 'local', ok: true, ...local }] };
+  if (!IS_COORDINATOR) {
+    // Standalone/worker (e.g. Render V4): report the full coordinator pool
+    // instead of "1 server", merged with fresh local sessions and without
+    // double-counting this server. Coordinator down -> honest local fallback.
+    if (pool) {
+      const merged = await fetchPoolStats(local, {
+        coordinatorUrl: COORDINATOR_URL || DEFAULT_COORDINATOR_URL,
+        selfUrl: PUBLIC_URL,
+      }).catch(() => null);
+      if (merged) return merged;
+    }
+    return { ...local, serverList: [{ index: -1, url: PUBLIC_URL || 'local', ok: true, ...local }] };
+  }
   const workers = await clusterWorkers(force);
   const reachable = workers.filter((w) => w.ok);
   const sum = (key) => (LOCAL_PAIRING ? local[key] || 0 : 0) + reachable.reduce((a, w) => a + (w[key] || 0), 0);
@@ -811,10 +824,16 @@ async function liveStats(force = false) {
     configuredServers: (LOCAL_PAIRING ? 1 : 0) + workers.length,
     unreachableServers: workers.length - reachable.length,
     capacity: sum('capacity'), availableSlots: sum('availableSlots'), pairedThisWeek: sum('pairedThisWeek'), pairedToday: sum('pairedToday'), pairedThisMonth: sum('pairedThisMonth'), cumulativePaired: sum('botsPaired'),
+    pool: true,
+    versions: [
+      { version: 'V3', label: 'Stable', build: COMMANDS_COUNT },
+      { version: 'V4', label: 'New', build: Math.max(550, ...reachable.map((w) => w.commands || 0)) },
+    ],
     serverList: [
       ...(LOCAL_PAIRING ? [{ index: -1, url: PUBLIC_URL || 'local', ok: true, ...local }] : []),
       ...workers.map((w) => ({ index: w.index, url: w.url, ok: w.ok, botsPaired: w.botsPaired || 0,
-        online: w.online || 0, capacity: w.capacity || 0, availableSlots: w.availableSlots || 0 })),
+        online: w.online || 0, totalSessions: w.totalSessions || 0, capacity: w.capacity || 0,
+        availableSlots: w.availableSlots || 0, commands: w.commands || 0 })),
     ],
     updatedAt: new Date().toISOString(),
   };
@@ -917,7 +936,7 @@ async function proxyToWorker(req, res, pathname, { method = 'POST', body } = {})
 }
 app.get('/api/leaderboard', async (req, res) => res.json(req.query.local ? { ...localLeaderboard(), thisWeek: localLeaderboard().pairedThisWeek, entries: localLeaderboard().entries.map((r,i)=>({rank:i+1,...r})) } : await leaderboard()));
 function localPremiumRegistry(){const out={...(globalThis.__globalPremium||{})};try{for(const d of fs.readdirSync(sessionsRoot)){try{const s=JSON.parse(fs.readFileSync(path.join(sessionsRoot,d,'settings.json'),'utf8'));for(const [k,v] of Object.entries(s.premium||{})){if(v>Date.now()){const h=crypto.createHash('sha256').update(k.replace(/\D/g,'')).digest('hex');out[h]=Math.max(out[h]||0,v)}}for(const [h,v] of Object.entries(s.globalPremium||{})){if(v>Date.now())out[h]=Math.max(out[h]||0,v)}}catch{}}}catch{}return out} app.get('/api/premium-registry',async(req,res)=>{let premium=localPremiumRegistry();if(IS_COORDINATOR&&req.query.local!=='1'){await Promise.allSettled(SERVERS_ENV.map(async u=>{try{const r=await fetch(u+'/api/premium-registry?local=1',{signal:AbortSignal.timeout(4000)});const d=await r.json();for(const [h,v] of Object.entries(d.premium||{}))premium[h]=Math.max(premium[h]||0,v)}catch{}}))}globalThis.__globalPremium=premium;res.json({ok:true,premium})}); async function syncGlobalPremium(){try{const base=COORDINATOR_URL||'https://nba-jasper-pairing.apps.bot-hosting.cloud';const r=await fetch(base+'/api/premium-registry',{signal:AbortSignal.timeout(8000)});const d=await r.json();if(d.premium)globalThis.__globalPremium={...(globalThis.__globalPremium||{}),...d.premium}}catch{}} setInterval(syncGlobalPremium,60000).unref?.();syncGlobalPremium(); app.get('/health', async (req, res) => {
-  const cluster = await liveStats().catch(() => localStats());
+  const cluster = await liveStats(false, { pool: false }).catch(() => localStats());
   const byStatus = {};
   for (const entry of sessions.values()) byStatus[entry.status] = (byStatus[entry.status] || 0) + 1;
   // Logged-out users survive a server restart in the registry even before
