@@ -232,9 +232,9 @@ export default [
     let target = targetJids(ctx)[0];
     // In a DM the owner toasts the person they are chatting with.
     if (!target && !ctx.isGroup && ctx.isOwner) target = ctx.jid;
-    if (!target) return ctx.reply('🥂 *Toast*\nUsage: .toast @person\nI go greet her with respect, ask permission first, then talk small-small as she replies. She fit stop am anytime with .notoast.');
-    if (numberOf(target) === String(ctx.ownerNumber || '')) return ctx.reply('😅 Na the bot owner be that. Tag another person: .toast @person');
-    const starterName = ctx.settings?.ownerName || ctx.msg?.pushName || 'my guy';
+    if (!target) return ctx.reply('🥂 *Toast*\nUsage: .toast @person\nI will greet her respectfully, ask permission first, then continue step by step as she replies. She can stop at any time with .notoast.');
+    if (numberOf(target) === String(ctx.ownerNumber || '')) return ctx.reply('😅 That is the bot owner. Tag another person: .toast @person');
+    const starterName = ctx.settings?.ownerName || ctx.msg?.pushName || 'a friend';
     const res = startToast({
       settings: ctx.settings, chatJid: ctx.jid, target, starter: ctx.sender,
       starterName, targetTag: `@${numberOf(target)}`,
@@ -248,16 +248,16 @@ export default [
     const target = targetJids(ctx)[0] || null;
     const stopped = stopToast({ settings: ctx.settings, chatJid: ctx.jid, sender: ctx.sender, isOwner: ctx.isOwner, target });
     saveSettings();
-    return ctx.reply(stopped ? '🛑 Toast stopped. No wahala.' : 'No toast dey run for you here.');
+    return ctx.reply(stopped ? '🛑 Toast stopped. No problem.' : 'No toast is running for you here.');
   }),
   cmd('notoast', [], 'FUN', 'Opt out: bot will never toast you again', async (ctx) => {
     optOutToast({ settings: ctx.settings, sender: ctx.sender });
     saveSettings();
-    return ctx.reply('✅ Done. I no go ever toast you again. Sorry for any disturbance 🙏');
+    return ctx.reply('✅ Done. I will never toast you again. Sorry for any disturbance 🙏');
   }),
   cmd('toastok', [], 'FUN', 'Opt back in to toast', async (ctx) => {
     const had = optInToast({ settings: ctx.settings, sender: ctx.sender });
     saveSettings();
-    return ctx.reply(had ? '✅ You don opt back in. Welcome back 🌹' : 'You no opt out before, you dey already okay 🌹');
+    return ctx.reply(had ? '✅ You have opted back in. Welcome back 🌹' : 'You had not opted out before; you are already opted in 🌹');
   }),
 ];

@@ -164,12 +164,12 @@ export default [
     const r = pick(riddles);
     const res = riddleGame.start(key, r, {
       onTimeout: (game) => {
-        ctx.sock?.sendMessage(ctx.jid, { text: `⏰ Time don finish! The riddle answer na: *${game.a}*\nStart another: .riddle` }).catch(() => {});
+        ctx.sock?.sendMessage(ctx.jid, { text: `⏰ Time is up! The riddle answer is: *${game.a}*\nStart another: .riddle` }).catch(() => {});
       },
     });
     if (!res.ok) {
       const secs = Math.max(1, Math.ceil(res.remainingMs / 1000));
-      return ctx.reply(`🧩 Riddle still dey run here (${secs}s left):\n${res.game.q}\n\nAnswer with: .guess <your answer>`);
+      return ctx.reply(`🧩 A riddle is already running here (${secs}s left):\n${res.game.q}\n\nAnswer with: .guess <your answer>`);
     }
     // Group: answer goes ONLY to the bot owner's DM, never in the group.
     if (ctx.isGroup && ctx.ownerNumber) {
@@ -179,26 +179,26 @@ export default [
         });
       } catch { /* owner DM failed; answer still stays out of the group */ }
     }
-    return ctx.reply(`🧩 *Riddle:* ${r.q}\n\nAnswer with: .guess <your answer>\nHint after 60s: .hint · Answer go show after 3 minutes if nobody get am.`);
+    return ctx.reply(`🧩 *Riddle:* ${r.q}\n\nAnswer with: .guess <your answer>\nHint after 60s: .hint · The answer will be shown after 3 minutes if nobody gets it.`);
   }),
   cmd('guess', ['a'], 'FUN', 'Guess the riddle answer: .guess <answer>', async (ctx) => {
     if (!ctx.text) return ctx.reply('Usage: .guess <your answer>');
     const res = riddleGame.guess(riddleKey(ctx), ctx.text);
-    if (!res.ok) return ctx.reply('No riddle dey run here. Start one: .riddle');
-    if (res.correct) return ctx.reply(`🎉 Correct! The answer na *${res.game.a}*. You won *50 coins*. Balance: *${award(ctx, 50)}*`);
-    return ctx.reply('❌ No be that one. Try again: .guess <answer> (hint after 60s: .hint)');
+    if (!res.ok) return ctx.reply('No riddle is running here. Start one: .riddle');
+    if (res.correct) return ctx.reply(`🎉 Correct! The answer is *${res.game.a}*. You won *50 coins*. Balance: *${award(ctx, 50)}*`);
+    return ctx.reply('❌ That is not it. Try again: .guess <answer> (hint after 60s: .hint)');
   }),
   cmd('hint', [], 'FUN', 'Riddle hint (after 60 seconds)', async (ctx) => {
     const res = riddleGame.hint(riddleKey(ctx));
-    if (!res.ok && res.reason === 'none') return ctx.reply('No riddle dey run here. Start one: .riddle');
-    if (!res.ok) return ctx.reply(`⏳ Hint go unlock in ${Math.ceil(res.waitMs / 1000)}s. Keep guessing: .guess <answer>`);
+    if (!res.ok && res.reason === 'none') return ctx.reply('No riddle is running here. Start one: .riddle');
+    if (!res.ok) return ctx.reply(`⏳ Hint unlocks in ${Math.ceil(res.waitMs / 1000)}s. Keep guessing: .guess <answer>`);
     return ctx.reply(res.hint);
   }),
   cmd('reveal', [], 'FUN', 'Reveal riddle answer (owner/admin only)', async (ctx) => {
-    if (!(await isGroupAdmin(ctx))) return ctx.reply('🔐 Only the bot owner or a group admin fit reveal the answer.');
+    if (!(await isGroupAdmin(ctx))) return ctx.reply('🔐 Only the bot owner or a group admin can reveal the answer.');
     const game = riddleGame.reveal(riddleKey(ctx));
-    if (!game) return ctx.reply('No riddle dey run here. Start one: .riddle');
-    return ctx.reply(`🧩 The answer na: *${game.a}*`);
+    if (!game) return ctx.reply('No riddle is running here. Start one: .riddle');
+    return ctx.reply(`🧩 The answer is: *${game.a}*`);
   }),
   cmd('readmore', [], 'FUN', 'Read-more text trick', async (ctx) =>
     ctx.reply(ctx.text ? `${ctx.text}\n${'\u200e'.repeat(4001)}\n👀 You opened the read more!` : 'Usage: .readmore your secret text')),
