@@ -1,7 +1,7 @@
 import QRCode from 'qrcode';
 import crypto from 'node:crypto';
 import { config } from '../config.js';
-import { safeCalc, fetchJson, fetchBuffer, pick } from '../lib/utils.js';
+import { safeCalc, fetchJson, fetchBuffer, fetchText, pick } from '../lib/utils.js';
 import { getSharp, sharpError, textStickerBuffer, logoBuffer, imageToStickerBuffer, stickerToImageBuffer } from '../lib/media.js';
 import { loadSettings, saveSettings } from '../lib/settings.js';
 
@@ -174,25 +174,27 @@ export default [
       return ctx.reply(`🔗 Short link: ${data.shorturl}`);
     } catch { return ctx.reply('🔗 The shortening service is not responding right now. Try again later.'); }
   }),
-  cmd('ai', ['gpt', 'chatgpt'], 'AI', 'Chat with AI (needs an API key)', async (ctx) => {
+  cmd('ai', ['gpt', 'chatgpt'], 'AI', 'Chat with AI: .ai <question>', async (ctx) => {
     if (!ctx.text) return ctx.reply('🤖 Ask me something: .ai How can I improve my aim?');
-    if (!config.openaiKey) {
-      return ctx.reply('🤖 AI chat is not set up yet. Owner: put OPENAI_API_KEY in the .env file, restart the bot, and then .ai will work. Try .imagine for free AI images.');
-    }
+    const system = 'You are NBA JASPER BOT, a friendly assistant. Reply briefly and helpfully in plain English.';
     try {
-      const data = await fetchJson('https://api.openai.com/v1/chat/completions', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', authorization: `Bearer ${config.openaiKey}` },
-        body: JSON.stringify({
-          model: config.openaiModel,
-          messages: [
-            { role: 'system', content: 'You are NBA JASPER BOT, a friendly assistant for a Nigerian mobile gaming store. Reply briefly and helpfully in plain English.' },
-            { role: 'user', content: ctx.text },
-          ],
-        }),
-      }, 30000);
-      return ctx.reply(`🤖 ${data.choices?.[0]?.message?.content || 'No reply from AI.'}`);
-    } catch { return ctx.reply('🤖 The AI service is not responding, or the key is not correct. Check OPENAI_API_KEY.'); }
+      if (config.openaiKey) {
+        const data = await fetchJson('https://api.openai.com/v1/chat/completions', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', authorization: `Bearer ${config.openaiKey}` },
+          body: JSON.stringify({ model: config.openaiModel, messages: [{ role: 'system', content: system }, { role: 'user', content: ctx.text.slice(0, 1000) }] }),
+        }, 30000);
+        const out = data.choices?.[0]?.message?.content;
+        if (out) return ctx.reply(`🤖 ${out}`);
+        throw new Error('empty');
+      }
+      // Free fallback. Quota/limit text from the provider is never shown.
+      const out = (await fetchText(`https://text.pollinations.ai/${encodeURIComponent(`${system}\n\n${ctx.text.slice(0, 1000)}`)}`, 30000)).trim();
+      if (!out || /free limit|unlimited replies|pollinations/i.test(out)) throw new Error('busy');
+      return ctx.reply(`🤖 ${out.slice(0, 3500)}`);
+    } catch {
+      return ctx.reply('🤖 AI is busy right now. Try again in a minute, or use .joke, .riddle or .menu.');
+    }
   }),
   cmd('imagine', ['dalle', 'flux', 'aiimage'], 'AI', 'AI image from text (free daily limit, premium unlimited)', async (ctx) => {
     if (!ctx.text) return ctx.reply('Usage: .imagine anime esports legend with neon lights');

@@ -49,8 +49,9 @@ async function aiText(prompt, system = 'You are NBA JASPER BOT, a friendly assis
     }, 30000);
     return data.choices?.[0]?.message?.content;
   }
-  const out = await fetchText(`https://text.pollinations.ai/${encodeURIComponent(`${system}\n\n${prompt}`)}`, 30000);
-  return out.trim().slice(0, 3500);
+  const out = (await fetchText(`https://text.pollinations.ai/${encodeURIComponent(`${system}\n\n${prompt}`)}`, 30000)).trim();
+  if (!out || /free limit|unlimited replies|pollinations/i.test(out)) throw new Error('busy');
+  return out.slice(0, 3500);
 }
 const aiCmd = (name, desc, instruction) => cmd(name, [], 'AI', desc, async (ctx) => {
   if (!ctx.text) return ctx.reply(`Usage: .${name} <your text>`);
