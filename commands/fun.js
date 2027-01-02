@@ -1,6 +1,7 @@
 import { pick, fetchJson, numberOf, targetJids } from '../lib/utils.js';
 import { truths, dares, compliments, pickups, quiz, wouldYouRather, neverHaveIEver, characters, hangmanWords } from '../lib/fun.js';
 import { saveSettings } from '../lib/settings.js';
+import { startToast, stopToast, optOutToast, optInToast } from '../lib/toast.js';
 
 const cmd = (name, aliases, category, desc, run) => ({ name, aliases, category, desc, run });
 
@@ -197,20 +198,36 @@ export default [
     ];
     return ctx.reply(pick(replies), { mentions: [target] });
   }),
-  cmd('toast', ['toastlady','approachlady','maturetext'], 'FUN', 'Mature respectful first text: .toast @person [1-6]', async (ctx) => {
-    const target = targetJids(ctx)[0];
-    const tag = target ? `@${numberOf(target)} ` : '';
-    const lines = [
-      `Hello ${tag}🤝❤️ I hope you're doing well. I came across your profile and thought you seemed like someone worth getting to know. 😊`,
-      `Hello ${tag}🎯🤍 I'm interested in getting to know you. No pressure, just genuine conversation and seeing where it goes. 🤍`,
-      `Hello ${tag}🌹✨ You have a lovely presence, but I'm more interested in the person behind the pictures. What kind of things make you happy? 😊`,
-      `Hello ${tag}🫶🏽💬 I hope I'm not disturbing you. Whenever you're free, I'd enjoy getting to know you better. 🤍`,
-      `Hello ${tag}🧠❤️ What's something you genuinely enjoy doing when you have time for yourself? I'd love to hear about it. 😊✨`,
-      `Hello ${tag}😌🔥 I believe good connections take time. Let's have a conversation and see if we naturally get along. 🤝❤️`,
-    ];
-    const n = Math.floor(Number(ctx.args.find((a) => /^[1-6]$/.test(a))));
-    if (n >= 1 && n <= 6) return ctx.reply(lines[n - 1], target ? { mentions: [target] } : {});
-    if (!target) return ctx.reply('🥂 *Mature Way To Text A Lady*\nUsage: .toast @person\nPick style: .toast @person 1-6\n\n1 Respect · 2 Clear intention · 3 Beyond beauty\n4 Comfort · 5 Connection question · 6 Confident, no forcing\n\nA mature man approaches without looking desperate. 🤝❤️');
-    return ctx.reply(lines[Math.floor(Math.random() * lines.length)], { mentions: [target] });
+  cmd('toast', ['toastlady', 'approachlady'], 'FUN', 'Conversational toast: .toast @person (bot talks, waits for her reply each time)', async (ctx) => {
+    let target = targetJids(ctx)[0];
+    // In a DM the owner toasts the person they are chatting with.
+    if (!target && !ctx.isGroup && ctx.isOwner) target = ctx.jid;
+    if (!target) return ctx.reply('🥂 *Toast*\nUsage: .toast @person\nI go greet her with respect, ask permission first, then talk small-small as she replies. She fit stop am anytime with .notoast.');
+    if (numberOf(target) === String(ctx.ownerNumber || '')) return ctx.reply('😅 Na the bot owner be that. Tag another person: .toast @person');
+    const starterName = ctx.settings?.ownerName || ctx.msg?.pushName || 'my guy';
+    const res = startToast({
+      settings: ctx.settings, chatJid: ctx.jid, target, starter: ctx.sender,
+      starterName, targetTag: `@${numberOf(target)}`,
+    });
+    if (!res.ok) return ctx.reply(`🥂 ${res.error}`);
+    saveSettings();
+    const send = ctx.replyDelayed || ctx.reply;
+    return send(res.text, { mentions: res.mentions });
+  }),
+  cmd('toaststop', [], 'FUN', 'Stop a running toast in this chat', async (ctx) => {
+    const target = targetJids(ctx)[0] || null;
+    const stopped = stopToast({ settings: ctx.settings, chatJid: ctx.jid, sender: ctx.sender, isOwner: ctx.isOwner, target });
+    saveSettings();
+    return ctx.reply(stopped ? '🛑 Toast stopped. No wahala.' : 'No toast dey run for you here.');
+  }),
+  cmd('notoast', [], 'FUN', 'Opt out: bot will never toast you again', async (ctx) => {
+    optOutToast({ settings: ctx.settings, sender: ctx.sender });
+    saveSettings();
+    return ctx.reply('✅ Done. I no go ever toast you again. Sorry for any disturbance 🙏');
+  }),
+  cmd('toastok', [], 'FUN', 'Opt back in to toast', async (ctx) => {
+    const had = optInToast({ settings: ctx.settings, sender: ctx.sender });
+    saveSettings();
+    return ctx.reply(had ? '✅ You don opt back in. Welcome back 🌹' : 'You no opt out before, you dey already okay 🌹');
   }),
 ];

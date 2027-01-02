@@ -1,6 +1,7 @@
 import { pick, numberOf, targetJids } from '../lib/utils.js';
 import { economyOf, saveSettings } from '../lib/settings.js';
 import { getGroupMetadata } from '../lib/groupmeta.js';
+import { riddleGame } from '../lib/riddle.js';
 import { captionText } from '../lib/v4daily.js';
 import { flirtLines, insultLines, roastLines, praiseLines, adviceLines, shayariLines, riddleLines } from '../lib/content-bank.js';
 
@@ -100,6 +101,16 @@ const capitalQs = [
   { q: 'Capital of France?', a: 'paris' }, { q: 'Capital of Egypt?', a: 'cairo' },
 ];
 
+const riddleKey = (ctx) => `${ctx.ownerNumber || ''}:${ctx.jid}`;
+async function isGroupAdmin(ctx) {
+  if (ctx.isOwner) return true;
+  if (!ctx.isGroup) return false;
+  try {
+    const meta = await getGroupMetadata(ctx.sock, ctx.jid);
+    return meta.participants.some((x) => x.id === ctx.sender && x.admin);
+  } catch { return false; }
+}
+
 function award(ctx, coins) {
   const eco = economyOf(ctx.sender);
   eco.balance += coins;
@@ -148,9 +159,46 @@ export default [
     ctx.reply(`🪪 *Check Me* @${numberOf(ctx.sender)}\n😎 Handsome/Beautiful: *${pct()}%*\n🧠 Smart: *${pct()}%*\n❄️ Cool: *${pct()}%*\n🍀 Luck today: *${pct()}%*\n🏆 Legend: *${pct()}%*`, { mentions: [ctx.sender] })),
   cmd('tod', [], 'FUN', 'Truth or dare (random)', async (ctx) =>
     ctx.reply(Math.random() < 0.5 ? '🤔 *Truth:* What is your most embarrassing gaming moment?' : '🔥 *Dare:* Send a voice note singing for 10 seconds.')),
-  cmd('riddle', [], 'FUN', 'Riddle with answer', async (ctx) => {
+  cmd('riddle', [], 'FUN', 'Riddle game (answer hidden): .guess <answer> · .hint · .reveal', async (ctx) => {
+    const key = riddleKey(ctx);
     const r = pick(riddles);
-    return ctx.reply(`🧩 *Riddle:* ${r.q}\n\n||Answer: ${r.a}||`);
+    const res = riddleGame.start(key, r, {
+      onTimeout: (game) => {
+        ctx.sock?.sendMessage(ctx.jid, { text: `⏰ Time don finish! The riddle answer na: *${game.a}*\nStart another: .riddle` }).catch(() => {});
+      },
+    });
+    if (!res.ok) {
+      const secs = Math.max(1, Math.ceil(res.remainingMs / 1000));
+      return ctx.reply(`🧩 Riddle still dey run here (${secs}s left):\n${res.game.q}\n\nAnswer with: .guess <your answer>`);
+    }
+    // Group: answer goes ONLY to the bot owner's DM, never in the group.
+    if (ctx.isGroup && ctx.ownerNumber) {
+      try {
+        await ctx.sock.sendMessage(`${ctx.ownerNumber}@s.whatsapp.net`, {
+          text: `🧩 *Riddle answer (owner only)*\n${r.q}\nAnswer: *${r.a}*`,
+        });
+      } catch { /* owner DM failed; answer still stays out of the group */ }
+    }
+    return ctx.reply(`🧩 *Riddle:* ${r.q}\n\nAnswer with: .guess <your answer>\nHint after 60s: .hint · Answer go show after 3 minutes if nobody get am.`);
+  }),
+  cmd('guess', ['a'], 'FUN', 'Guess the riddle answer: .guess <answer>', async (ctx) => {
+    if (!ctx.text) return ctx.reply('Usage: .guess <your answer>');
+    const res = riddleGame.guess(riddleKey(ctx), ctx.text);
+    if (!res.ok) return ctx.reply('No riddle dey run here. Start one: .riddle');
+    if (res.correct) return ctx.reply(`🎉 Correct! The answer na *${res.game.a}*. You won *50 coins*. Balance: *${award(ctx, 50)}*`);
+    return ctx.reply('❌ No be that one. Try again: .guess <answer> (hint after 60s: .hint)');
+  }),
+  cmd('hint', [], 'FUN', 'Riddle hint (after 60 seconds)', async (ctx) => {
+    const res = riddleGame.hint(riddleKey(ctx));
+    if (!res.ok && res.reason === 'none') return ctx.reply('No riddle dey run here. Start one: .riddle');
+    if (!res.ok) return ctx.reply(`⏳ Hint go unlock in ${Math.ceil(res.waitMs / 1000)}s. Keep guessing: .guess <answer>`);
+    return ctx.reply(res.hint);
+  }),
+  cmd('reveal', [], 'FUN', 'Reveal riddle answer (owner/admin only)', async (ctx) => {
+    if (!(await isGroupAdmin(ctx))) return ctx.reply('🔐 Only the bot owner or a group admin fit reveal the answer.');
+    const game = riddleGame.reveal(riddleKey(ctx));
+    if (!game) return ctx.reply('No riddle dey run here. Start one: .riddle');
+    return ctx.reply(`🧩 The answer na: *${game.a}*`);
   }),
   cmd('readmore', [], 'FUN', 'Read-more text trick', async (ctx) =>
     ctx.reply(ctx.text ? `${ctx.text}\n${'\u200e'.repeat(4001)}\n👀 You opened the read more!` : 'Usage: .readmore your secret text')),
@@ -217,7 +265,7 @@ export default [
     saveSettings();
     return ctx.reply(win ? `🎉 You won *${bet} coins*! Balance: *${eco.balance}*` : `💸 You lost *${bet} coins*. Balance: *${eco.balance}*`);
   }),
-  cmd('guessnumber', ['guess'], 'GAMES', 'Guess the number 1-100', async (ctx) => {
+  cmd('guessnumber', [], 'GAMES', 'Guess the number 1-100', async (ctx) => {
     const guess = parseInt(ctx.args[0], 10);
     if (!guessState.has(ctx.sender) || !guess) {
       guessState.set(ctx.sender, rand(1, 100));
