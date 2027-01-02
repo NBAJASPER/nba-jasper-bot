@@ -8,6 +8,7 @@
 <meta name="theme-color" content="#07070d">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/assets/menu-banner.webp">
+<script>document.documentElement.classList.add('js')</script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 :root{--bg:#07070d;--card:#11111c;--card2:#171726;--line:rgba(255,255,255,.1);--text:#f6f2ea;--muted:#aaa6ba;--gold:#e8c476;--pink:#ec72b0;--violet:#7c5cff;--green:#4ade80;--red:#fb7185}
@@ -18,7 +19,7 @@ header{display:flex;align-items:center;justify-content:space-between;padding:16p
 .brand{display:flex;align-items:center;gap:11px;font-weight:900;color:var(--gold);letter-spacing:.2px}
 .brand img{width:44px;height:44px;border-radius:50%;object-fit:cover;border:2px solid rgba(232,196,118,.6)}
 .iconbtn{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:19px;cursor:pointer}
-section.page{display:none;animation:fade .22s ease}section.page.active{display:block}
+section.page{display:block;animation:fade .22s ease}html.js section.page{display:none}html.js section.page.active{display:block}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .pill{display:inline-flex;gap:8px;align-items:center;border:1px solid rgba(232,196,118,.45);color:var(--gold);border-radius:999px;padding:8px 14px;font-weight:800;font-size:13px;margin:22px 0 16px}
 h1{font-size:clamp(42px,10vw,72px);line-height:1.02;letter-spacing:-1.4px}
@@ -39,6 +40,8 @@ h2{font-size:33px;margin:22px 0 8px;letter-spacing:-.5px}
 label{display:block;color:var(--muted);font-weight:700;font-size:14px;margin:14px 0 8px}
 input,select{width:100%;padding:16px;border-radius:15px;border:1px solid var(--line);background:var(--card2);color:var(--text);font-size:17px;outline:none}
 input:focus,select:focus{border-color:var(--gold)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+button,a,input,select,summary{touch-action:manipulation}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:11px}
 .toggle{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}
 .toggle button{padding:16px;border-radius:16px;border:1px solid var(--line);background:var(--card);color:var(--muted);font-weight:850;font-size:16px;cursor:pointer}
@@ -52,7 +55,7 @@ input:focus,select:focus{border-color:var(--gold)}
 .session small{display:block;color:var(--muted);margin-top:4px}
 .badge{font-size:12px;font-weight:900;padding:6px 11px;border-radius:999px;background:rgba(74,222,128,.14);color:var(--green)}
 .badge.off{background:rgba(251,113,133,.14);color:var(--red)}
-.smallbtn{border:0;border-radius:12px;padding:11px 14px;font-weight:850;cursor:pointer;background:var(--gold);color:#1a1405}
+.smallbtn{min-height:44px;border:0;border-radius:12px;padding:11px 14px;font-weight:850;cursor:pointer;background:var(--gold);color:#1a1405}
 .danger{background:rgba(251,113,133,.13);color:var(--red);border:1px solid rgba(251,113,133,.35)}
 .grid{display:grid;gap:11px}.grid2{grid-template-columns:1fr 1fr}
 @media(min-width:720px){.grid3{grid-template-columns:repeat(3,1fr)}}
@@ -63,17 +66,61 @@ input:focus,select:focus{border-color:var(--gold)}
 .cmd{padding:13px 0;border-bottom:1px solid var(--line)}.cmd b{color:var(--gold)}.cmd p{color:var(--muted);font-size:14px;margin-top:3px;line-height:1.5}
 .switchrow{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:15px 0;border-bottom:1px solid var(--line)}
 .switchrow p{color:var(--muted);font-size:13px;margin-top:3px;line-height:1.5}
-.switch{width:56px;height:32px;flex:0 0 auto;border-radius:999px;border:1px solid var(--line);background:var(--card2);position:relative;cursor:pointer}
-.switch:after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:var(--muted);transition:.18s}
+.switch{width:56px;height:44px;min-height:44px;flex:0 0 auto;border-radius:999px;border:1px solid var(--line);background:var(--card2);position:relative;cursor:pointer}
+.switch:after{content:'';position:absolute;top:9px;left:3px;width:24px;height:24px;border-radius:50%;background:var(--muted);transition:.18s}
 .switch.on{background:var(--violet)}.switch.on:after{left:27px;background:#fff}
 table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:11px 7px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{color:var(--gold)}
-details{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:10px 0}summary{font-weight:850;cursor:pointer}details p{color:var(--muted);line-height:1.65;margin-top:9px}
+details{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:10px 0}summary{font-weight:850;cursor:pointer;min-height:44px;display:flex;align-items:center}details p{color:var(--muted);line-height:1.65;margin-top:9px}
 nav.bottom{position:fixed;left:50%;transform:translateX(-50%);bottom:12px;z-index:40;width:min(720px,calc(100% - 18px));display:flex;justify-content:space-around;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:24px;padding:9px 4px;box-shadow:0 18px 44px rgba(0,0,0,.45)}
-nav.bottom a{color:var(--muted);text-decoration:none;text-align:center;font-size:11px;font-weight:750;padding:4px 7px;border-radius:14px}
+nav.bottom a{color:var(--muted);text-decoration:none;text-align:center;font-size:11px;font-weight:750;padding:4px 7px;border-radius:14px;min-width:44px;min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center}
 nav.bottom a span{display:block;font-size:21px;margin-bottom:2px}nav.bottom a.active{color:var(--gold)}
 .install{display:none;align-items:center;gap:13px;background:var(--card);border:1px solid var(--line);border-radius:19px;padding:15px;margin:16px 0}
 .install img{width:48px;height:48px;border-radius:13px;object-fit:cover}.install div{flex:1}.install small{color:var(--muted)}
 .spinwheel{width:190px;height:190px;margin:20px auto;border-radius:50%;display:grid;place-items:center;font-size:44px;font-weight:900;color:#fff;background:conic-gradient(var(--pink),var(--violet),var(--gold),var(--pink));border:8px solid var(--card2);transition:transform 2.4s cubic-bezier(.15,.8,.25,1)}
+/* Deploy: dark anime server chooser. Crimson is the single accent, used for the live state and primary action. */
+.deploy-hero{position:relative;overflow:hidden;border:1px solid rgba(232,196,118,.28);border-radius:24px;padding:28px 22px 22px;margin:18px 0 14px;background:#0a0a16;color:#f6f2ea}
+.deploy-hero:before{content:'';position:absolute;inset:0;background:url('/assets/menu-banner.webp') center 18%/cover no-repeat;opacity:.34}
+.deploy-hero:after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,7,18,.42),rgba(7,7,18,.94) 78%)}
+.deploy-hero>*{position:relative;z-index:1}
+.deploy-kicker{font-size:12px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+.deploy-hero h2{font-size:clamp(34px,9vw,52px);line-height:1.02;margin:8px 0 10px;letter-spacing:-.8px}
+.deploy-hero p{color:#d8d2e6;line-height:1.55;font-size:15px;max-width:34rem}
+.version-grid{display:grid;gap:11px;margin:14px 0}
+@media(min-width:640px){.version-grid{grid-template-columns:1fr 1fr}}
+.version-card{display:block;text-decoration:none;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;min-height:48px}
+.version-card b{display:flex;justify-content:space-between;gap:12px;font-size:18px}
+.version-card span{color:var(--gold);font-size:13px;font-weight:900}
+.version-card p{color:var(--muted);line-height:1.55;font-size:14px;margin:7px 0 13px}
+.version-card em{font-style:normal;font-weight:900;color:var(--text)}
+.server-card{background:#0d0d1a;color:#f6f2ea;border:1px solid rgba(255,255,255,.14);border-radius:22px;padding:20px;margin:14px 0;box-shadow:0 18px 42px rgba(0,0,0,.34)}
+html[data-theme=light] .server-card{background:#141423}
+.server-top{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+.server-top h3{font-size:20px}.server-top small{display:block;color:#b9b3cc;margin-top:4px;line-height:1.45}
+.live-state{display:inline-flex;align-items:center;gap:7px;color:#7ee2a8;font-size:12px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;padding-top:4px}
+.live-dot{width:9px;height:9px;border-radius:50%;background:#4ade80}
+.live-state.off{color:#fda4af}.live-state.off .live-dot{background:#fb7185}
+.session-line{display:flex;justify-content:space-between;gap:12px;color:#b9b3cc;font-size:14px;margin:20px 0 8px}
+.session-line b{color:#f6f2ea;font-variant-numeric:tabular-nums}
+.session-bar{height:7px;border-radius:99px;background:rgba(255,255,255,.13);overflow:hidden}
+.session-fill{height:100%;width:0;border-radius:99px;background:#e11d48;transition:width .35s ease}
+.server-meta{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:16px 0 4px}
+.server-meta div{border-top:1px solid rgba(255,255,255,.13);padding-top:10px}
+.server-meta b{display:block;font-size:19px;font-variant-numeric:tabular-nums}
+.server-meta small{color:#b9b3cc;font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+.server-card label{color:#d8d2e6}
+.server-card input{background:#080812;border-color:rgba(255,255,255,.2);color:#fff;font-size:17px;min-height:54px}
+.field-help{color:#b9b3cc;font-size:13px;line-height:1.55;margin-top:8px}
+.stats-note{color:#b9b3cc;font-size:12px;line-height:1.5;margin-top:10px;min-height:18px}
+.server-card .btn-main:disabled{opacity:.6;cursor:wait}
+.server-card input::placeholder{color:#8f89a6}
+.server-card .toggle button{background:#080812;border-color:rgba(255,255,255,.16);color:#b9b3cc;min-height:52px}
+.server-card .toggle button.on{background:#e11d48;color:#fff}
+.server-card .btn-main{background:#f6f2ea;color:#12101c;box-shadow:none;min-height:56px}
+.server-note{color:#b9b3cc;font-size:13px;line-height:1.6;margin-top:11px}
+.deploy-hero a,.version-card,.server-card button,.server-card input{outline-offset:3px}
+.deploy-hero a:focus-visible,.version-card:focus-visible,.server-card button:focus-visible,.server-card input:focus-visible{outline:3px solid var(--gold)}
+@media(max-width:420px){.deploy-hero{padding:24px 18px 19px}.server-card{padding:17px}.server-meta b{font-size:17px}.toggle{gap:8px}.toggle button{padding:14px 8px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
@@ -83,7 +130,7 @@ nav.bottom a span{display:block;font-size:21px;margin-bottom:2px}nav.bottom a.ac
   <div style="display:flex;gap:9px"><button class="iconbtn" id="themeBtn" title="Theme">◐</button><a class="iconbtn" style="display:grid;place-items:center;text-decoration:none" href="#more" title="Profile">👤</a></div>
 </header>
 
-<section class="page" id="page-home">
+<section class="page active" id="page-home">
   <div class="pill">⚡ NBA JASPER BOT FREE</div>
   <h1>Deploy <span class="grad">NBA JASPER BOT</span> Free</h1>
   <p class="sub">Pair your WhatsApp by code or QR and manage your bot from one dashboard. 403 commands, group protection, store tools, games, AI and premium — no Session ID.</p>
@@ -118,16 +165,37 @@ nav.bottom a span{display:block;font-size:21px;margin-bottom:2px}nav.bottom a.ac
 </section>
 
 <section class="page" id="page-deploy">
-  <h2>Deploy your bot</h2>
-  <p class="sub">Enter your WhatsApp number to get a pairing code or QR. Your bot is live in about a minute after pairing.</p>
-  <div class="card"><h3>Choose your version</h3><p><b>V3 — Stable</b> · 403 commands · main servers<br><b>V4 — New</b> · 540 commands · daily-work + school help</p><a class="btn btn-main" style="margin-top:12px" href="https://nba-jasper-pairing.apps.bot-hosting.cloud/#deploy">🚀 Deploy V3</a> <a class="btn btn-gold" style="margin-top:12px" href="https://nba-jasper-1.onrender.com/#deploy">🔥 Deploy V4</a></div>
-  <div class="toggle"><button id="methodCode" class="on" type="button">🔑 Pair code</button><button id="methodQr" type="button">▦ QR code</button></div>
-  <form id="pairForm">
-    <label>Phone number (with country code)</label>
-    <input id="number" inputmode="numeric" autocomplete="tel" placeholder="e.g. 2349012345678" required>
-    <p class="muted" style="margin-top:10px">By continuing you accept the bot rules below. Use a spare number first — unofficial bots can be banned by WhatsApp.</p>
-    <button class="btn btn-main" id="pairBtn" style="margin-top:15px">⚡ Generate Pairing Code</button>
-  </form>
+  <div class="deploy-hero">
+    <p class="deploy-kicker">NBA JASPER BOT</p>
+    <h2>Choose a server.</h2>
+    <p>Sessions update live. Numbers stay private. Pick a version, enter your WhatsApp number, then link with a code or QR.</p>
+  </div>
+  <div class="version-grid" aria-label="Choose your version">
+    <a class="version-card" href="https://nba-jasper-pairing.apps.bot-hosting.cloud/#deploy"><b>V3 <span>Stable</span></b><p>Build 403 on the main servers.</p><em>Deploy V3</em></a>
+    <a class="version-card" href="https://nba-jasper-1.onrender.com/#deploy"><b>V4 <span>New</span></b><p>Build 540 with daily work and school help.</p><em>Deploy V4</em></a>
+  </div>
+  <div class="server-card">
+    <div class="server-top">
+      <div><h3>Main pairing pool</h3><small>Live total across reachable servers. No made up per server numbers.</small></div>
+      <span class="live-state" id="deployLiveState"><span class="live-dot" aria-hidden="true"></span><span id="deployLiveText">Checking</span></span>
+    </div>
+    <div class="session-line"><span>Sessions online</span><b id="deploySessions">Loading</b></div>
+    <div class="session-bar" role="progressbar" aria-label="Sessions online" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="deploySessionBar" style="display:none"><div class="session-fill" id="deploySessionFill"></div></div>
+    <div class="server-meta">
+      <div><b id="deployServers">-</b><small>Servers</small></div>
+      <div><b id="deploySlots">-</b><small>Free slots</small></div>
+      <div><b id="deployPaired">-</b><small>Bots paired</small></div>
+    </div>
+    <p class="stats-note" id="deployStatsNote" role="status" aria-live="polite">Checking live sessions...</p>
+    <div class="toggle" role="group" aria-label="Pairing method"><button id="methodCode" class="on" type="button" aria-pressed="true">Pair code</button><button id="methodQr" type="button" aria-pressed="false">QR code</button></div>
+    <form id="pairForm">
+      <label for="number">WhatsApp number with country code</label>
+      <input id="number" type="tel" inputmode="numeric" autocomplete="tel" aria-describedby="numberHelp" placeholder="e.g. 2349012345678" required>
+      <p class="field-help" id="numberHelp">Include your country code, for example 234 for Nigeria. Do not start with 0.</p>
+      <p class="server-note">Your number is used only to link your bot. Never share your pairing code or bot password. Use a spare number first: unofficial bots carry a WhatsApp ban risk.</p>
+      <button class="btn btn-main" id="pairBtn" style="margin-top:15px">Pair here</button>
+    </form>
+  </div>
   <div class="codebox" id="codeBox">
     <div class="code" id="codeText">--------</div>
     <img class="qr" id="qrImg" alt="WhatsApp pairing QR code" style="display:none">
@@ -135,7 +203,7 @@ nav.bottom a span{display:block;font-size:21px;margin-bottom:2px}nav.bottom a.ac
     <div class="notice" id="managePassBox" style="display:none;text-align:left"></div>
     <div class="card" style="text-align:left"><h3>How to pair</h3><p>WhatsApp → Settings → Linked devices → Link a device → <b>Link with phone number instead</b> for code, or scan the QR. Enter the code straight away, keep this page open, and if the code on this page changes, use only the newest code. Then send <b>.menu</b>.</p></div>
   </div>
-  <div class="status" id="pairStatus"></div>
+  <div class="status" id="pairStatus" role="status" aria-live="polite"></div>
   <a class="btn btn-outline" href="#commands">&gt;_ All bot commands</a>
   <div class="card"><h3>Optional GitHub sign-in</h3><p>Pairing works without GitHub. Sign in only if you want this bot linked to your GitHub dashboard.</p><a class="btn btn-gold" style="margin-top:14px" href="/auth/github">🐙 Sign in with GitHub</a></div>
   <div class="card"><h3>🌐 Pairing sites</h3><p><b>Recommended for a stable bot: GitHub</b> — first <b>star ⭐ and fork</b> <a href="https://github.com/NBAJASPER/nba-jasper-bot" target="_blank" rel="noopener">github.com/NBAJASPER/nba-jasper-bot</a>, then deploy your fork on your own free server (Altare, Agni or Bot-Hosting — see FAQ “Can I create my own server?”). Your own server = your bot stays stable and updates are yours.</p><p style="margin-top:9px">Or pair instantly on our servers:<br>• Main: <a href="https://nba-jasper-pairing.apps.bot-hosting.cloud/" target="_blank" rel="noopener">nba-jasper-pairing.apps.bot-hosting.cloud</a><br>• Agni: <a href="https://nba-jasper-bot.agnibot.in/" target="_blank" rel="noopener">nba-jasper-bot.agnibot.in</a><br>• Wispbyte: <a href="http://78.154.103.55:9742" target="_blank" rel="noopener">78.154.103.55:9742</a><br>• KataBump: <a href="http://51.68.234.157:20151" target="_blank" rel="noopener">51.68.234.157:20151</a><br>• Subp: <a href="https://nba-jasper-1-e7970f.subp.tr" target="_blank" rel="noopener">nba-jasper-1-e7970f.subp.tr</a><br>• FadeHost: <a href="https://nba-jasper-1.fadehost.app" target="_blank" rel="noopener">nba-jasper-1.fadehost.app</a><br>• NoConfig: <a href="https://nba-jasper-bot.noconfig.online" target="_blank" rel="noopener">nba-jasper-bot.noconfig.online</a><br>• SnapDeploy: <a href="https://nba-jasper-1-a87ad.containers.snapdeploy.app" target="_blank" rel="noopener">nba-jasper-1-a87ad.containers.snapdeploy.app</a><br>• ModMC: <a href="https://app-6ruzokjx.modmc.dpdns.org" target="_blank" rel="noopener">app-6ruzokjx.modmc.dpdns.org</a><br>• Lunafy: <a href="https://nba-jasper-1.lunafy.dev" target="_blank" rel="noopener">nba-jasper-1.lunafy.dev</a><br>• Render: <a href="https://nba-jasper-1.onrender.com" target="_blank" rel="noopener">nba-jasper-1.onrender.com</a></p></div>
@@ -265,6 +333,7 @@ function showPage(name){
   pages.forEach(p=>$('page-'+p).classList.toggle('active',p===name));
   document.querySelectorAll('nav.bottom a').forEach(a=>a.classList.toggle('active',a.dataset.page===name||(name==='dashboard'&&a.dataset.page==='settings')||(['commands','services','tasks','api','faq'].includes(name)&&a.dataset.page==='more')));
   if(name==='home'){loadStats();loadLeaderboard()}
+  if(name==='deploy')loadStats();
   if(name==='dashboard')loadDashboard();
   if(name==='settings')loadSettingsPage();
   if(name==='commands')loadCommands();
@@ -272,16 +341,37 @@ function showPage(name){
   if(name==='tasks')renderTasks();
   window.scrollTo({top:0});
 }
-function route(){showPage((location.hash||'#home').slice(1))}
+function route(){const h=(location.hash||'').replace(/^#/,'').trim().toLowerCase();showPage(h||'home')}
 window.addEventListener('hashchange',route);
 
 async function loadMe(){try{me=await(await fetch('/api/me')).json()}catch{} renderProfile()}
+let lastKnownStats=null;
 async function loadStats(){
-  try{const s=await(await fetch('/api/stats')).json();
+  const note=$('deployStatsNote');
+  if(!lastKnownStats){$('deployLiveText').textContent='Checking';$('deploySessions').textContent='Loading';if(note)note.textContent='Checking live sessions...'}
+  try{
+    const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),8000);
+    let res;try{res=await fetch('/api/stats',{cache:'no-store',signal:ctrl.signal})}finally{clearTimeout(timer)}
+    if(!res.ok)throw new Error('stats '+res.status);
+    const s=await res.json();lastKnownStats=s;
     $('stPaired').textContent=s.botsPaired;$('stServers').textContent=s.servers;$('stSlots').textContent=s.availableSlots;
     $('stToday').textContent=s.pairedToday??'–';$('stMonth').textContent=s.pairedThisMonth??'–';$('stCumulative').textContent=s.cumulativePaired??s.botsPaired;
     $('serverList').textContent=`${s.online} online · ${s.capacity} total capacity · ${s.servers} reachable server(s)${s.unreachableServers?` · ${s.unreachableServers} unreachable not counted`:''}. Updated ${new Date(s.updatedAt).toLocaleTimeString()}.`;
-  }catch{}
+    const online=Number(s.online)||0,capacity=Number(s.capacity)||0;
+    $('deploySessions').textContent=capacity?`${online} / ${capacity}`:`${online}`;
+    const bar=$('deploySessionBar');
+    if(capacity>0){bar.style.display='';$('deploySessionFill').style.width=Math.min(100,Math.round(online/capacity*100))+'%';bar.setAttribute('aria-valuemax',capacity);bar.setAttribute('aria-valuenow',Math.min(online,capacity));bar.setAttribute('aria-valuetext',online+' of '+capacity+' sessions online')}
+    else{bar.style.display='none';bar.removeAttribute('aria-valuenow')}
+    $('deployServers').textContent=s.servers;$('deploySlots').textContent=s.availableSlots;$('deployPaired').textContent=s.botsPaired;
+    $('deployLiveText').textContent=Number(s.servers)>0?'Online':'Offline';
+    $('deployLiveState').classList.toggle('off',!(Number(s.servers)>0));
+    const upd=s.updatedAt?new Date(s.updatedAt):null,stale=upd&&Date.now()-upd.getTime()>90000;
+    if(note)note.textContent=(stale?'Stale. Last known sessions':'Live sessions')+(upd?' updated '+upd.toLocaleTimeString()+'.':'.');
+  }catch{
+    $('deployLiveState').classList.add('off');
+    if(lastKnownStats){$('deployLiveText').textContent='Stale';if(note)note.textContent='Could not refresh. Showing last known sessions.'}
+    else{$('deployLiveText').textContent='Unavailable';$('deploySessions').textContent='Unavailable';$('deploySessionBar').style.display='none';if(note)note.textContent='Live sessions unavailable right now. Pairing may still work.'}
+  }
 }
 async function loadLeaderboard(){
   try{const d=await(await fetch('/api/leaderboard')).json();
@@ -289,10 +379,11 @@ async function loadLeaderboard(){
     $('leaderList').innerHTML=d.entries.length?d.entries.map(e=>`<div class="leader"><span>🏆 #${e.rank} ${esc(e.label)}</span><span class="badge ${e.status==='online'?'':'off'}">${esc(e.status)}</span></div>`).join(''):'<p class="muted">No bots paired yet — be the first legend.</p>';
   }catch{}
 }
-setInterval(()=>{if($('page-home').classList.contains('active')){loadStats();loadLeaderboard()}},20000);
+setInterval(()=>{if($('page-home').classList.contains('active')){loadStats();loadLeaderboard()}if($('page-deploy').classList.contains('active'))loadStats()},20000);
 
 // pairing
-function setMethod(m){method=m;$('methodCode').classList.toggle('on',m==='code');$('methodQr').classList.toggle('on',m==='qr');$('pairBtn').textContent=m==='qr'?'⚡ Generate QR Code':'⚡ Generate Pairing Code'}
+function resetPairBtn(){const b=$('pairBtn');b.disabled=false;b.textContent=method==='qr'?'Show QR code':'Pair here'}
+function setMethod(m){method=m;$('methodCode').classList.toggle('on',m==='code');$('methodQr').classList.toggle('on',m==='qr');$('methodCode').setAttribute('aria-pressed',m==='code');$('methodQr').setAttribute('aria-pressed',m==='qr');if(!$('pairBtn').disabled)$('pairBtn').textContent=m==='qr'?'Show QR code':'Pair here'}
 $('methodCode').onclick=()=>setMethod('code');$('methodQr').onclick=()=>setMethod('qr');
 function deviceHint(){return 'mac-safari'}
 function pairStatus(t,c){$('pairStatus').textContent=t;$('pairStatus').className='status '+(c||'')}
@@ -303,26 +394,26 @@ function poll(token){
   pollTimer=setInterval(async()=>{try{const d=await(await fetch('/status?token='+encodeURIComponent(token))).json();
     if(d.qr){$('qrImg').src=d.qr;$('qrImg').style.display='block'}
     if(d.code&&$('codeText').textContent.trim()!==d.code){$('codeText').textContent=d.code;$('codeText').style.display='block';$('qrImg').style.display='none';$('copyBtn').style.display='flex';pairStatus('Fresh code generated — enter this one in WhatsApp now. Do not use any older code.')}
-    if(d.status==='online'){clearInterval(pollTimer);pairStatus('🎉 Your bot is ONLINE! Send .menu in WhatsApp. Save your bot password above. Join the official updates channel: '+(window.CHANNEL_LINK||'.channel in WhatsApp'),'ok');$('pairBtn').disabled=false;loadStats()}
+    if(d.status==='online'){clearInterval(pollTimer);pairStatus('🎉 Your bot is ONLINE! Send .menu in WhatsApp. Save your bot password above. Join the official updates channel: '+(window.CHANNEL_LINK||'.channel in WhatsApp'),'ok');resetPairBtn();loadStats()}
     else if(d.status==='connecting'){clearShownCode();pairStatus('Connection dropped — preparing a fresh code. Do not enter the old code.')}
-    else if(d.status==='pair_failed'){clearInterval(pollTimer);clearShownCode();$('pairBtn').disabled=false;pairStatus((d.message||'Pairing failed.')+(d.disconnectCode?' (WhatsApp disconnect code '+d.disconnectCode+'.)':'')+' Wait a few minutes before generating again — repeated codes can make WhatsApp reject linking.','error')}
-    else if(['expired','logged_out','closed'].includes(d.status)){clearInterval(pollTimer);clearShownCode();pairStatus('This code/QR expired. Wait a few minutes, then generate one new code and enter it straight away.','error');$('pairBtn').disabled=false}
+    else if(d.status==='pair_failed'){clearInterval(pollTimer);clearShownCode();resetPairBtn();pairStatus((d.message||'Pairing failed.')+(d.disconnectCode?' (WhatsApp disconnect code '+d.disconnectCode+'.)':'')+' Wait a few minutes before generating again — repeated codes can make WhatsApp reject linking.','error')}
+    else if(['expired','logged_out','closed'].includes(d.status)){clearInterval(pollTimer);clearShownCode();pairStatus('This code/QR expired. Wait a few minutes, then generate one new code and enter it straight away.','error');resetPairBtn()}
   }catch{}},3000);
 }
 $('pairForm').addEventListener('submit',async e=>{
   e.preventDefault();const number=normalizeNumber($('number').value);$('number').value=number;const btn=$('pairBtn');
-  btn.disabled=true;pairStatus(method==='qr'?'Generating QR code…':'Getting pairing code…');
+  btn.disabled=true;btn.textContent=method==='qr'?'Generating QR code...':'Generating pairing code...';pairStatus(method==='qr'?'Generating QR code…':'Getting pairing code…');
   try{const res=await fetch('/pair',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({number,method,deviceHint:deviceHint()})});
     const d=await res.json();
-    if(!res.ok){pairStatus(d.error||'Something went wrong. Try again.','error');btn.disabled=false;return}
-    if(d.status==='online'){pairStatus('🎉 '+(d.message||'Bot already online. Send .menu.'),'ok');btn.disabled=false;return}
+    if(!res.ok){pairStatus(d.error||'Something went wrong. Try again.','error');resetPairBtn();return}
+    if(d.status==='online'){pairStatus('🎉 '+(d.message||'Bot already online. Send .menu.'),'ok');resetPairBtn();return}
     $('codeBox').style.display='block';
     if(d.code){$('codeText').textContent=d.code;$('codeText').style.display='block';$('qrImg').style.display='none';$('copyBtn').style.display='flex'}
     if(d.qr){$('qrImg').src=d.qr;$('qrImg').style.display='block';$('codeText').style.display='none';$('copyBtn').style.display='none'}
     if(d.managePassword){$('managePassBox').style.display='block';$('managePassBox').innerHTML=`🔐 <b>Your bot password: ${esc(d.managePassword)}</b><br>Save it now. Use number + this 8-character password in Bot Settings to manage your bot without GitHub.`}
     pairStatus(d.message||'Pair now in WhatsApp — expires in 10 minutes.');
-    if(d.token)poll(d.token); else btn.disabled=false;
-  }catch{pairStatus('Network error. Try again.','error');btn.disabled=false}
+    if(d.token){btn.textContent='Waiting for WhatsApp link...';poll(d.token)}else resetPairBtn();
+  }catch{pairStatus('Network error. Try again.','error');resetPairBtn()}
 });
 $('copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText($('codeText').textContent.trim());pairStatus('Code copied ✅','ok')}catch{pairStatus('Copy manually: '+$('codeText').textContent.trim())}};
 
