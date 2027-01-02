@@ -235,8 +235,16 @@ export default [
     if (!target) return ctx.reply('🥂 *Toast*\nUsage: .toast @person\nI will greet her respectfully, ask permission first, then continue step by step as she replies. She can stop at any time with .notoast.');
     if (numberOf(target) === String(ctx.ownerNumber || '')) return ctx.reply('😅 That is the bot owner. Tag another person: .toast @person');
     const starterName = ctx.settings?.ownerName || ctx.msg?.pushName || 'a friend';
+    // Store both identities (phone JID + LID) when known: a mention may
+    // carry one form while her reply arrives with the other.
+    const targetAliases = [target];
+    try {
+      const map = ctx.sock?.signalRepository?.lidMapping;
+      if (map && target.endsWith('@lid') && map.getPNForLID) targetAliases.push(await map.getPNForLID(target));
+      if (map && target.endsWith('@s.whatsapp.net') && map.getLIDForPN) targetAliases.push(await map.getLIDForPN(target));
+    } catch { /* one alias still matches her reply's authenticated IDs */ }
     const res = startToast({
-      settings: ctx.settings, chatJid: ctx.jid, target, starter: ctx.sender,
+      settings: ctx.settings, chatJid: ctx.jid, target, targetAliases, starter: ctx.sender,
       starterName, targetTag: `@${numberOf(target)}`,
     });
     if (!res.ok) return ctx.reply(`🥂 ${res.error}`);
@@ -246,17 +254,17 @@ export default [
   }),
   cmd('toaststop', [], 'FUN', 'Stop a running toast in this chat', async (ctx) => {
     const target = targetJids(ctx)[0] || null;
-    const stopped = stopToast({ settings: ctx.settings, chatJid: ctx.jid, sender: ctx.sender, isOwner: ctx.isOwner, target });
+    const stopped = stopToast({ settings: ctx.settings, chatJid: ctx.jid, sender: ctx.sender, senderAliases: [ctx.sender, ctx.senderPn, ctx.senderLid].filter(Boolean), isOwner: ctx.isOwner || ctx.isSudo, target });
     saveSettings();
     return ctx.reply(stopped ? '🛑 Toast stopped. No problem.' : 'No toast is running for you here.');
   }),
   cmd('notoast', [], 'FUN', 'Opt out: bot will never toast you again', async (ctx) => {
-    optOutToast({ settings: ctx.settings, sender: ctx.sender });
+    optOutToast({ settings: ctx.settings, sender: ctx.sender, senderAliases: [ctx.sender, ctx.senderPn, ctx.senderLid].filter(Boolean) });
     saveSettings();
     return ctx.reply('✅ Done. I will never toast you again. Sorry for any disturbance 🙏');
   }),
   cmd('toastok', [], 'FUN', 'Opt back in to toast', async (ctx) => {
-    const had = optInToast({ settings: ctx.settings, sender: ctx.sender });
+    const had = optInToast({ settings: ctx.settings, sender: ctx.sender, senderAliases: [ctx.sender, ctx.senderPn, ctx.senderLid].filter(Boolean) });
     saveSettings();
     return ctx.reply(had ? '✅ You have opted back in. Welcome back 🌹' : 'You had not opted out before; you are already opted in 🌹');
   }),
