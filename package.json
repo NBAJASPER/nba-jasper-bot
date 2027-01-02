@@ -20,7 +20,7 @@
     "dev": "node --watch index.js",
     "start": "node index.js",
     "pair": "node pairing/server.js",
-    "test": "node --test tests/v4daily.test.js tests/v4batch2.test.js tests/v4batch3.test.js tests/toast-riddle.test.js tests/economy.test.js tests/poolstats.test.js tests/english-output.test.js"
+    "test": "node --test tests/v4daily.test.js tests/v4batch2.test.js tests/v4batch3.test.js tests/toast-riddle.test.js tests/economy.test.js tests/poolstats.test.js tests/english-output.test.js tests/sudo.test.js"
   },
   "type": "module",
   "version": "4.0.0"
