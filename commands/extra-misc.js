@@ -8,7 +8,7 @@ import { createBeg, settleBeg, declineBeg, begState, BEG_MIN, BEG_MAX } from '..
 
 const cmd = (name, aliases, category, desc, run, opts = {}) => ({ name, aliases, category, desc, run, ...opts });
 const groupCmd = (name, aliases, desc, run, opts = {}) => cmd(name, aliases, 'GROUP', desc, run, { groupOnly: true, ...opts });
-const ownerCmd = (name, aliases, desc, run) => cmd(name, aliases, 'OWNER', desc, run, { ownerOnly: true });
+const ownerCmd = (name, aliases, desc, run, opts = {}) => cmd(name, aliases, 'OWNER', desc, run, { ownerOnly: true, ...opts });
 const rand = (min, max) => min + Math.floor(Math.random() * (max - min + 1));
 
 async function meta(ctx) { return getGroupMetadata(ctx.sock, ctx.jid); }
@@ -498,10 +498,10 @@ export default [
     ctx.reply(`🚚 *Delivery*\n🎮 Digital services (sensitivity, rank, diamonds, data, websites): delivered online after payment confirmation.\n🔋 Physical gear: delivery arranged on WhatsApp, or via Jumia to your door.\nQuestions: ${config.store.whatsapp}`)),
 
   // ---------- OWNER extra ----------
-  ownerCmd('autostatus', [], 'Auto-view status on/off', toggleSetting('autostatus', 'Autostatus', '👀')),
+  ownerCmd('autostatus', [], 'Auto-view status on/off', toggleSetting('autostatus', 'Autostatus', '👀'), { sudoAllowed: true }),
   ownerCmd('autobio', [], 'Auto-bio on/off', toggleSetting('autobio', 'Autobio', '📝')),
-  ownerCmd('alwaysonline', [], 'Always online on/off for group/private chat (.alwaysonline gc/private on/off)', presenceToggle({ command: 'alwaysonline', gcKey: 'alwaysOnlineGc', privateKey: 'alwaysOnlinePrivate', label: 'Always online', emoji: '🟢' })),
-  ownerCmd('maintenance', [], 'Maintenance mode on/off', toggleSetting('maintenance', 'Maintenance mode', '🛠️')),
+  ownerCmd('alwaysonline', [], 'Always online on/off for group/private chat (.alwaysonline gc/private on/off)', presenceToggle({ command: 'alwaysonline', gcKey: 'alwaysOnlineGc', privateKey: 'alwaysOnlinePrivate', label: 'Always online', emoji: '🟢' }), { sudoAllowed: true }),
+  ownerCmd('maintenance', [], 'Maintenance mode on/off', toggleSetting('maintenance', 'Maintenance mode', '🛠️'), { sudoAllowed: true }),
   ownerCmd('setpp', ['setppbot'], 'Set bot profile picture', async (ctx) => {
     const quoted = ctx.msg.message?.extendedTextMessage?.contextInfo?.quotedMessage;
     if (!quoted?.imageMessage && !ctx.msg.message?.imageMessage) return ctx.reply('🖼️ Reply to an image with .setpp');
