@@ -268,3 +268,16 @@ test('toast: owner force bypasses cooldown, never opt-out', () => {
   const forced = start(s, { now: T0 + 11 * 60 * 1000, force: true });
   assert.equal(forced.ok, true);
 });
+
+test('reply: contextual, reads quoted text, no generic line', async () => {
+  const { classifyQuoted, contextualReply } = await import('../lib/reply.js');
+  assert.equal(classifyQuoted('Omo what going on here'), 'question');
+  assert.equal(classifyQuoted('thank you so much'), 'thanks');
+  assert.equal(classifyQuoted('😂😂😂'), 'laugh');
+  const settings = {};
+  const out = contextualReply({ settings, quotedText: 'Omo what going on here', tag: '@Prince', rng: () => 0 });
+  assert.match(out.text, /@Prince/);
+  assert.doesNotMatch(out.text, /thank you for sharing|wishing you nothing but goodness/i);
+  const out2 = contextualReply({ settings, quotedText: 'Omo what going on here', tag: '@Prince', rng: () => 0 });
+  assert.notEqual(out2.text, out.text, 'no immediate repeat');
+});
