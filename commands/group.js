@@ -279,6 +279,15 @@ Member tags are self-only: this sets the tag for the bot's own paired account on
     return ctx.reply(`👋 Welcome is now *${g.welcome ? 'ON' : 'OFF'}*.`);
   }),
 
+  cmd('antibug', ['antibugs'], 'Anti-bug crash/lag payload protection on/off (admin)', async (ctx) => {
+    if (!(await requireAdmin(ctx))) return;
+    const g = groupSettings(ctx.jid);
+    const v = (ctx.args[0] || '').toLowerCase();
+    if (v === 'on') g.antibug = true; else if (v === 'off') g.antibug = false;
+    else return ctx.reply(`🛡️ Antibug is *${g.antibug ? 'ON' : 'OFF'}*. Use .antibug on/off\nWhen ON, crash/lag payloads, huge repeated text and mass-mention floods from non-admins are deleted. Bot must be group admin.`);
+    saveSettings();
+    return ctx.reply(`🛡️ Antibug is now *${g.antibug ? 'ON' : 'OFF'}*.${g.antibug ? ' Crash/lag payloads from non-admins will be deleted.' : ''}`);
+  }),
   cmd('antispam', [], 'Anti-spam flood protection on/off (admin)', async (ctx) => {
     if (!(await requireAdmin(ctx))) return;
     const g = groupSettings(ctx.jid);
@@ -402,7 +411,7 @@ Member tags are self-only: this sets the tag for the bot's own paired account on
 👤 Members: ${m.participants.length}
 👑 Admins (${admins.length}): ${admins.map((a) => taggedMention(a, m, g.adminbadge, numberOf)).join(' ')}
 🏅 Admin badge: ${g.adminbadge ? 'ON' : 'OFF'} · 🏷️ Rank tag: ${g.memberTag?.rankTag ? 'ON' : 'OFF'}${g.memberTag?.label ? ` (${g.memberTag.label})` : ''}
-🔗 Antilink: ${g.antilink ? 'ON' : 'OFF'} · 🛡️ Antispam: ${g.antispam ? 'ON' : 'OFF'} · 🤬 Antibadword: ${g.antibadword ? 'ON' : 'OFF'} · 👨‍👩‍👧 Anti-parent-abuse: ${g.antiparentabuse ? 'ON' : 'OFF'} · 🕊️ Anti-fight: ${g.antifight ? 'ON' : 'OFF'}
+🔗 Antilink: ${g.antilink ? 'ON' : 'OFF'} · 🛡️ Antispam: ${g.antispam ? 'ON' : 'OFF'} · 🐛 Antibug: ${g.antibug ? 'ON' : 'OFF'} · 🤬 Antibadword: ${g.antibadword ? 'ON' : 'OFF'} · 👨‍👩‍👧 Anti-parent-abuse: ${g.antiparentabuse ? 'ON' : 'OFF'} · 🕊️ Anti-fight: ${g.antifight ? 'ON' : 'OFF'}
 👋 Welcome: ${g.welcome ? 'ON' : 'OFF'} · Goodbye: ${g.goodbye ? 'ON' : 'OFF'}
 ⚠️ Members with warnings: ${warned}`, { mentions: admins });
   }),
